@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react'
 import { youtubeId, videoSlug, validVideoDuration } from '@/lib/videoCmsValidation'
 import AdminBookings from '@/components/AdminBookings'
+import AdminSeo from '@/components/AdminSeo'
 
-const sections = [['bookings','Bookings'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos']] as const
+const sections = [['bookings','Bookings'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos'],['seo','SEO & Indexing']] as const
 type Kind = typeof sections[number][0]
 type Draft = Record<string,string>
 const common = ['titleEn','titleRu','slug','bodyEn','bodyRu','mediaUrl','seoEn','seoRu']
@@ -119,10 +120,10 @@ export default function AdminWorkspace() {
  }
  return <div className='mt-8 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]'>
  <nav aria-label='Admin sections' className='flex flex-wrap gap-2 self-start rounded-xl border border-white/15 p-3 lg:flex-col'>
- {sections.map(([id,label])=><button key={id} disabled={busy} aria-current={section===id?'page':undefined} className={'rounded-lg px-4 py-3 text-left text-sm '+(section===id?'bg-cyan-100 font-semibold text-[#062536]':'hover:bg-white/10')} onClick={()=>{if(form&&!window.confirm('Discard unsaved editor changes?'))return;setSection(id);setForm(null);setNotice('');setSearch('');setPreview(false);if(id!=='bookings')void load()}}>{label}{id!=='bookings'&&<span className='ml-2 text-xs opacity-70'>{id==='video'?(liveVideos===null?'…':liveVideos.filter(v=>v.status==='published').length):rows.filter(r=>r.kind===id).length}</span>}</button>)}
+ {sections.map(([id,label])=><button key={id} disabled={busy} aria-current={section===id?'page':undefined} className={'rounded-lg px-4 py-3 text-left text-sm '+(section===id?'bg-cyan-100 font-semibold text-[#062536]':'hover:bg-white/10')} onClick={()=>{if(form&&!window.confirm('Discard unsaved editor changes?'))return;setSection(id);setForm(null);setNotice('');setSearch('');setPreview(false);if(id!=='bookings'&&id!=='seo')void load()}}>{label}{id!=='bookings'&&id!=='seo'&&<span className='ml-2 text-xs opacity-70'>{id==='video'?(liveVideos===null?'…':liveVideos.filter(v=>v.status==='published').length):rows.filter(r=>r.kind===id).length}</span>}</button>)}
  </nav>
  <div className='min-w-0'>
- {section==='bookings'?<AdminBookings/>:<section className='space-y-4'>
+ {section==='bookings'?<AdminBookings/>:section==='seo'?<AdminSeo/>:<section className='space-y-4'>
  <div className='flex flex-wrap items-center justify-between gap-3'><h2 className='text-2xl font-bold'>{sections.find(s=>s[0]===section)?.[1]}</h2><button disabled={busy||!!form} onClick={()=>{setForm({});setImportFeedback('');setPreview(false)}} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536]'>New draft</button></div>
  <p className='rounded-lg border border-cyan-200/30 p-3 text-sm text-cyan-100'>{section==='video'?'Save a draft privately or explicitly publish both languages.':'Draft workspace: saving here does not publish or change existing public pages.'}</p>
  {!form&&<div className='flex flex-wrap gap-3'><input aria-label='Search drafts' placeholder='Search title, slug or destination' className={input+' flex-1'} value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label='Sort drafts' className='rounded-lg bg-[#0b3045] p-3' value={sort} onChange={e=>setSort(e.target.value)}><option value='recent'>Recently updated</option><option value='title'>Title A–Z</option></select><button type='button' disabled={busy} onClick={()=>void load()}>Refresh</button></div>}
