@@ -31,13 +31,16 @@ export default function AdminWorkspace() {
  const [form,setForm] = useState<Draft|null>(null)
  const [busy,setBusy] = useState(false)
  const [notice,setNotice] = useState('')
+ const [importing,setImporting]=useState(false)
+ const [importFeedback,setImportFeedback]=useState('')
+ const [catalogError,setCatalogError]=useState('')
  const [search,setSearch] = useState('')
  const [sort,setSort] = useState('recent')
  const [preview,setPreview] = useState(false)
- useEffect(()=>{let active=true;fetch('/api/dashboard/videos',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Video catalog unavailable');const data=await r.json();if(active)setLiveVideos(data)}).catch(()=>{});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;fetch('/api/dashboard/videos',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Video catalog unavailable');const data=await r.json();if(active)setLiveVideos(data)}).catch(()=>{if(active)setCatalogError('Unable to load video catalog. Use Refresh to retry.')});return()=>{active=false}},[])
  async function load() {
   setBusy(true)
-  try {const r=await fetch('/api/dashboard/content',{cache:'no-store'}); if(!r.ok) throw Error('Unable to load drafts');setRows(await r.json());const v=await fetch('/api/dashboard/videos',{cache:'no-store'});if(v.ok)setLiveVideos(await v.json())}
+  try {const r=await fetch('/api/dashboard/content',{cache:'no-store'}); if(!r.ok) throw Error('Unable to load drafts');setRows(await r.json());const v=await fetch('/api/dashboard/videos',{cache:'no-store'});if(v.ok){setLiveVideos(await v.json());setCatalogError('')}else setCatalogError('Unable to load video catalog. Use Refresh to retry.')}
   catch(e){setNotice(e instanceof Error?e.message:'Unable to load drafts')}
   finally{setBusy(false)}
  }
@@ -45,17 +48,17 @@ export default function AdminWorkspace() {
  if(!form||busy)return
  const url=form.youtubeUrl||''
  const id=youtubeId(url)
- if(!id){setNotice('Enter a valid YouTube watch URL first.');return}
- if(!form.youtubeId&&(liveVideos||[]).some(v=>v.youtubeId===id)){setNotice('This video already exists in the catalog. Open its existing entry to edit it.');return}
+ if(!id){setImportFeedback('Enter a valid YouTube watch URL. Shorts links are not supported.');return}
+ if(!form.youtubeId&&(liveVideos||[]).some(v=>v.youtubeId===id)){setImportFeedback('This video already exists in the catalog. Open its existing entry to edit it.');return}
  if(!window.confirm('Import YouTube metadata into this editor? Existing nonempty titles and descriptions will be preserved.'))return
- setBusy(true);setNotice('')
+ setImporting(true);setBusy(true);setImportFeedback('')
  try{
  const r=await fetch('/api/dashboard/videos/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})})
  const d=await r.json().catch(()=>null)
  if(!r.ok||!d)throw Error(d?.error||'Import failed.')
  setForm(old=>{if(!old||old.youtubeUrl!==url)return old;const ru=String(d.language).startsWith('ru');const titleEn=old.titleEn||(!ru?d.title:'');return {...old,titleEn,titleRu:old.titleRu||(ru?d.title:''),bodyEn:old.bodyEn||(!ru?d.description:''),bodyRu:old.bodyRu||(ru?d.description:''),slug:old.slug||videoSlug(titleEn||d.title)||id.toLowerCase(),uploadDate:d.uploadDate,duration:d.duration,thumbnailUrl:d.thumbnailUrl}})
- setNotice('Metadata imported. Review language, descriptions and confirm the video is horizontal before publishing.')
- }catch(e){setNotice(e instanceof Error?e.message:'Import failed')}finally{setBusy(false)}
+ setImportFeedback('Metadata imported. Review language, descriptions and confirm the video is horizontal before publishing.')
+ }catch(e){setImportFeedback(e instanceof Error?e.message:'Import failed')}finally{setImporting(false);setBusy(false)}
  }
  async function publish(status:'published'|'unpublished') {
  if(!form||busy)return
@@ -85,6 +88,7 @@ export default function AdminWorkspace() {
  }
  function change(key:string,value:string) {
   if(!form)return
+  if(key==='youtubeUrl')setImportFeedback('')
   const next={...form,[key]:value}
   if(key==='titleEn' && !form._id && !form.youtubeId && (!form.slug || form.slug===slugify(form.titleEn||''))) next.slug=slugify(value)
   if(key==='youtubeUrl' && section==='video'){const id=youtubeId(value);if(id)next.thumbnailUrl='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'}
@@ -92,7 +96,7 @@ export default function AdminWorkspace() {
  }
  function slugify(value:string){return videoSlug(value)}
  function field(key:string) {
- if(key==='youtubeUrl'&&section==='video')return <div key={key} className='sm:col-span-2 space-y-2'><label className='block text-sm'>YouTube URL<input className={input} readOnly={!!form?.youtubeId||busy} value={form?.youtubeUrl||''} onChange={e=>change(key,e.target.value)}/></label><button type='button' disabled={busy||!form?.youtubeUrl} onClick={()=>void importVideo()} className='rounded-lg border border-cyan-200 px-4 py-2 font-semibold text-cyan-100'>Import YouTube metadata</button><p className='text-xs text-slate-300'>Manual editing remains available. Import does not publish the video.</p></div>
+ if(key==='youtubeUrl'&&section==='video')return <div key={key} className='sm:col-span-2 space-y-2'><label className='block text-sm'>YouTube URL<input className={input} readOnly={!!form?.youtubeId||busy} value={form?.youtubeUrl||''} onChange={e=>change(key,e.target.value)}/></label><button type='button' disabled={busy||!form?.youtubeUrl} onClick={()=>void importVideo()} className='rounded-lg border border-cyan-200 px-4 py-2 font-semibold text-cyan-100'>{importing?'Importing metadata…':'Import YouTube metadata'}</button>{importFeedback&&<p role='status' className='rounded-lg bg-white/10 p-3 text-sm'>{importFeedback}</p>}<p className='text-xs text-slate-300'>Use a public horizontal video from the LokaWndr channel. Shorts links are not supported. Import does not publish the video. Russian translation must be reviewed manually.</p></div>
  if(key==='uploadDate')return <label key={key} className='block text-sm'>Upload date<input type='date' className={input+' [color-scheme:dark]'} max={new Date().toISOString().slice(0,10)} value={(form?.uploadDate||'').slice(0,10)} onChange={e=>change(key,e.target.value)} onClick={e=>{try{e.currentTarget.showPicker?.()}catch{}}}/></label>
  if(key==='duration'){
  const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(form?.duration||'')
@@ -119,14 +123,15 @@ export default function AdminWorkspace() {
  </nav>
  <div className='min-w-0'>
  {section==='bookings'?<AdminBookings/>:<section className='space-y-4'>
- <div className='flex flex-wrap items-center justify-between gap-3'><h2 className='text-2xl font-bold'>{sections.find(s=>s[0]===section)?.[1]}</h2><button disabled={busy||!!form} onClick={()=>{setForm({});setPreview(false)}} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536]'>New draft</button></div>
+ <div className='flex flex-wrap items-center justify-between gap-3'><h2 className='text-2xl font-bold'>{sections.find(s=>s[0]===section)?.[1]}</h2><button disabled={busy||!!form} onClick={()=>{setForm({});setImportFeedback('');setPreview(false)}} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536]'>New draft</button></div>
  <p className='rounded-lg border border-cyan-200/30 p-3 text-sm text-cyan-100'>{section==='video'?'Save a draft privately or explicitly publish both languages.':'Draft workspace: saving here does not publish or change existing public pages.'}</p>
  {!form&&<div className='flex flex-wrap gap-3'><input aria-label='Search drafts' placeholder='Search title, slug or destination' className={input+' flex-1'} value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label='Sort drafts' className='rounded-lg bg-[#0b3045] p-3' value={sort} onChange={e=>setSort(e.target.value)}><option value='recent'>Recently updated</option><option value='title'>Title A–Z</option></select><button type='button' disabled={busy} onClick={()=>void load()}>Refresh</button></div>}
  {notice&&<p role='status' className='rounded-lg bg-white/10 p-3'>{notice}</p>}
  {form&&<div className='flex flex-wrap gap-3 text-sm'><span>{form.titleEn?'✓':'○'} English title</span><span>{form.titleRu?'✓':'○'} Russian title</span><span>{form.bodyEn?'✓':'○'} English description</span><span>{form.bodyRu?'✓':'○'} Russian description</span><button type='button' onClick={()=>setPreview(!preview)} className='underline'>{preview?'Hide':'Show'} draft summary</button></div>}
  {form&&preview&&<div className='space-y-3 rounded-xl border border-white/20 p-4'><p className='text-xs uppercase text-cyan-200'>Draft summary — not a public page preview</p><h3 className='text-xl font-bold'>{form.titleEn||'Untitled'}</h3><p className='whitespace-pre-wrap'>{form.bodyEn}</p><h3 className='text-xl font-bold'>{form.titleRu}</h3><p className='whitespace-pre-wrap'>{form.bodyRu}</p><p>{form.country} {form.destination}</p><p>{form.slug}</p></div>}
  {form&&section==='video'&&youtubeId(form.youtubeUrl||'')&&<div className='max-w-xl space-y-2'><p className='text-sm text-cyan-200'>YouTube preview</p><iframe title='Video preview' className='aspect-video w-full rounded-xl' src={'https://www.youtube-nocookie.com/embed/'+youtubeId(form.youtubeUrl||'')} allowFullScreen/></div>}
- {!form&&section==='video'&&<div className='space-y-2'><h3 className='font-bold'>Public video catalog</h3>{(liveVideos||[]).filter(v=>[v.titleEn,v.titleRu,v.slug].join(' ').toLowerCase().includes(search.toLowerCase())).map(v=><button key={v.youtubeId} className='block w-full rounded-xl border border-white/15 p-4 text-left' onClick={()=>{const { _id:ignored,...rest}=v;void ignored;setForm({...rest,country:v.region});setPreview(false)}}><strong>{v.titleEn}</strong><span className='ml-3 text-sm text-cyan-200'>{v.status}</span></button>)}</div>}
+ {!form&&section==='video'&&<div className='space-y-2'><h3 className='font-bold'>Public video catalog</h3>{catalogError&&<p role='alert' className='text-amber-200'>{catalogError}</p>}{(liveVideos||[]).filter(v=>[v.titleEn,v.titleRu,v.slug].join(' ').toLowerCase().includes(search.toLowerCase())).map(v=><button key={v.youtubeId} className='block w-full rounded-xl border border-white/15 p-4 text-left' onClick={()=>{const { _id:ignored,...rest}=v;void ignored;setForm({...rest,country:v.region});setImportFeedback('');setPreview(false)}}><strong>{v.titleEn}</strong><span className='ml-3 text-sm text-cyan-200'>{v.status}</span></button>)}</div>}
+ {form&&section==='video'&&form.status==='published'&&form.slug&&<div className='flex flex-wrap gap-3 rounded-lg border border-white/20 p-3'>{['','ru/'].map(lang=>{const url='https://lokawndr.com/'+lang+'videos/'+encodeURIComponent(form.slug);return <div key={lang} className='flex flex-wrap gap-2 text-sm'><a href={url} target='_blank' rel='noreferrer' className='underline'>{lang?'Russian':'English'} public page</a><button type='button' className='underline' onClick={()=>void navigator.clipboard.writeText(url).then(()=>setNotice('URL copied')).catch(()=>setNotice('Unable to copy. Open the public page and copy its address.'))}>Copy URL</button></div>})}<a href='https://search.google.com/search-console' target='_blank' rel='noreferrer' className='text-sm underline'>Search Console</a></div>}
  {form?<form className='grid gap-4 rounded-xl border border-white/15 p-4 sm:grid-cols-2' onSubmit={e=>{e.preventDefault();void save()}}>
  {section==='dive-trip'?<>{tripGroups.slice(0,2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}{tripGallery('stayGallery','stayCover','Accommodation photo gallery')}{tripGallery('gallery','mediaUrl','Diving photo gallery')}<div className='sm:col-span-2'>{field('videoGallery')}</div>{tripGroups.slice(2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}</>:section==='dive-site'?<>
  {diveGroups.slice(0,2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}
