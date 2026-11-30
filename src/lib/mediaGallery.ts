@@ -1,12 +1,19 @@
 import 'server-only'
 import { bookingDb } from '@/lib/adminBookings'
-export const galleryPages=['/destinations/maldives/bandidhoo-giri'] as const
-export function validGalleryPage(page:unknown):page is typeof galleryPages[number]{return typeof page==='string'&&galleryPages.some(p=>p===page)}
+import { publishedDiveSites } from '@/lib/data/diveSites'
+import { publishedMaldivesGuideSites } from '@/lib/data/maldivesGuides'
 export type GalleryPhoto={url:string;altEn:string;altRu:string}
-export const originalPhotos=['cover','gallery-1','gallery-2','gallery-3','gallery-4'].map(n=>({id:'original-'+n,url:'/images/dive-sites/bandidhoo-giri/'+n+'.webp',altEn:'Bandidhoo Giri underwater photograph',altRu:'Подводная фотография Бандидху Гири'}))
+const maldivesPhotos:Record<string,string[]>={'bandidhoo-giri':['cover','gallery-1','gallery-2','gallery-3','gallery-4'].map(n=>'/images/dive-sites/bandidhoo-giri/'+n+'.webp'),'yuki-reef':[4,1,2,3,5].map(n=>'/images/dive-sites/yuki-reef/'+n+'.webp'),'lhohi-caves':[2,7,4,5,3].map(n=>'/images/dive-sites/lhohi-caves/'+n+'.png')}
+export const galleryTargets=[
+ ...publishedMaldivesGuideSites.filter(s=>s.slug!=='udhdhoo-reef'&&s.slug!=='wella-giri').map(s=>({page:'/destinations/maldives/'+s.slug,name:s.name,country:'Maldives',destination:'Dhaalu Atoll',activity:'Scuba diving',urls:maldivesPhotos[s.slug]||[],cover:s.slug in maldivesPhotos?maldivesPhotos[s.slug][0]:''})),
+ ...publishedDiveSites.map(s=>({page:'/divesites/'+s.slug,name:s.name,country:'Thailand',destination:'Koh Tao',activity:'Scuba diving',urls:[...new Set([s.imageUrl,...(s.extraImages||[]).filter(src=>/\.(webp|jpg|jpeg|png)$/i.test(src)&&!src.includes('-map.'))].filter((x):x is string=>Boolean(x)))],cover:s.imageUrl||''}))
+]
+export function validGalleryPage(page:unknown):page is string{return typeof page==='string'&&galleryTargets.some(p=>p.page===page)}
+export function originalPhotos(page:string){const target=galleryTargets.find(t=>t.page===page);return (target?.urls||[]).map((url,i)=>({id:page.endsWith('/bandidhoo-giri')?'original-'+['cover','gallery-1','gallery-2','gallery-3','gallery-4'][i]:'original-'+i,url,altEn:target?.name+' underwater photograph',altRu:'Подводная фотография '+target?.name}))}
 export async function readGallery(page:string){
+ const originals=originalPhotos(page)
  const row=await (await bookingDb()).collection('media_galleries').findOne({page})
  const ids=(row?.ids||[]) as string[],photos=(row?.photos||[]) as GalleryPhoto[]
- if(row?.fullGallery===true)return {ids,photos,coverId:String(row.coverId||''),cover:(row.cover||null) as GalleryPhoto|null,originalPhotos}
- return {ids:[...originalPhotos.map(p=>p.id),...ids],photos:[...originalPhotos,...photos],coverId:String(row?.coverId||originalPhotos[0].id),cover:(row?.cover||originalPhotos[0]) as GalleryPhoto,originalPhotos}
+ if(row?.fullGallery===true)return {ids,photos,coverId:String(row.coverId||''),cover:(row.cover||null) as GalleryPhoto|null,originalPhotos:originals,published:true}
+ return {ids:[...originals.map(p=>p.id),...ids],photos:[...originals,...photos],coverId:String(row?.coverId||originals[0]?.id||''),cover:(row?.cover||originals[0]||null) as GalleryPhoto|null,originalPhotos:originals,published:!!row}
 }
