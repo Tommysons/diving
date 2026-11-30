@@ -2,11 +2,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { diveTrip } from '@/lib/data/diveTrip'
 
 export const metadata = {title:'Maldives Group Dive Trips | LokaWndr',description:'7 nights and 14 dives in Mahibadhoo, South Ari Atoll, Maldives. Groups of 12–22 divers only. Explore certified-diver group packages with Scuba Therapy Maldives.'}
 
-export default function DiveTripsPage({params}:{params?:never}) {
+export default function DiveTripsPage() {
  return <><Header/><main className="min-h-screen bg-[#061725] text-white">
  <section className="relative isolate flex min-h-[65vh] items-center overflow-hidden px-6 py-24 md:px-12">
  <Image src="/images/hero-about.webp" alt="Maldives underwater adventure" fill priority className="object-cover" sizes="100vw"/>

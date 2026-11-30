@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Fish, Waves, Play, Mail } from 'lucide-react'
+import { ArrowRight, Fish, Play, Mail } from 'lucide-react'
 import LokaVideoSection, { maldivesVideos } from '@/components/LokaVideoSection'
 import ViluAtlas, { maldivesDetails } from '@/components/ViluAtlas'
 import type { PublicGalleryMap } from '@/lib/publicMaldivesGalleries'
