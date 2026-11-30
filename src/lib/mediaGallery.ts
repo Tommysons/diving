@@ -3,9 +3,9 @@ import { bookingDb } from '@/lib/adminBookings'
 import { publishedDiveSites } from '@/lib/data/diveSites'
 import { publishedMaldivesGuideSites } from '@/lib/data/maldivesGuides'
 export type GalleryPhoto={url:string;altEn:string;altRu:string}
-const maldivesPhotos:Record<string,string[]>={'bandidhoo-giri':['cover','gallery-1','gallery-2','gallery-3','gallery-4'].map(n=>'/images/dive-sites/bandidhoo-giri/'+n+'.webp'),'yuki-reef':[4,1,2,3,5].map(n=>'/images/dive-sites/yuki-reef/'+n+'.webp'),'lhohi-caves':[2,7,4,5,3].map(n=>'/images/dive-sites/lhohi-caves/'+n+'.png')}
+const maldivesPhotos:Record<string,string[]>={'udhdhoo-reef':[1,2,3,4,5].map(n=>'/images/dive-sites/udhdhoo/reef-'+n+'.webp'),'wella-giri':[2,4,7,6,1].map(n=>'/images/dive-sites/wella-giri/'+n+'.png'),'bandidhoo-giri':['cover','gallery-1','gallery-2','gallery-3','gallery-4'].map(n=>'/images/dive-sites/bandidhoo-giri/'+n+'.webp'),'yuki-reef':[4,1,2,3,5].map(n=>'/images/dive-sites/yuki-reef/'+n+'.webp'),'lhohi-caves':[2,7,4,5,3].map(n=>'/images/dive-sites/lhohi-caves/'+n+'.png')}
 export const galleryTargets=[
- ...publishedMaldivesGuideSites.filter(s=>s.slug!=='udhdhoo-reef'&&s.slug!=='wella-giri').map(s=>({page:'/destinations/maldives/'+s.slug,name:s.name,country:'Maldives',destination:'Dhaalu Atoll',activity:'Scuba diving',urls:maldivesPhotos[s.slug]||[],cover:s.slug in maldivesPhotos?maldivesPhotos[s.slug][0]:''})),
+ ...publishedMaldivesGuideSites.map(s=>({page:'/destinations/maldives/'+s.slug,name:s.name,country:'Maldives',destination:'Dhaalu Atoll',activity:'Scuba diving',urls:maldivesPhotos[s.slug]||[],cover:s.slug in maldivesPhotos?maldivesPhotos[s.slug][0]:''})),
  ...publishedDiveSites.map(s=>({page:'/divesites/'+s.slug,name:s.name,country:'Thailand',destination:'Koh Tao',activity:'Scuba diving',urls:[...new Set([s.imageUrl,...(s.extraImages||[]).filter(src=>/\.(webp|jpg|jpeg|png)$/i.test(src)&&!src.includes('-map.'))].filter((x):x is string=>Boolean(x)))],cover:s.imageUrl||''}))
 ]
 export function validGalleryPage(page:unknown):page is string{return typeof page==='string'&&galleryTargets.some(p=>p.page===page)}
