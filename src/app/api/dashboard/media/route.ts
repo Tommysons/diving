@@ -19,7 +19,7 @@ export async function POST(req:NextRequest){
  if(!(file instanceof File)||file.type!=='image/webp'||file.size>2*1024*1024||file.size<16)return reply({error:'WebP image up to 2 MB required'},400)
  const bytes=Buffer.from(await file.arrayBuffer())
  if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')return reply({error:'Invalid WebP image'},400)
- const fields=Object.fromEntries(['name','country','destination','activity','altEn','altRu'].map(k=>[k,String(form.get(k)||'').trim().slice(0,300)]))
+ const fields=Object.fromEntries(['name','country','destination','activity','altEn','altRu','location','locationSlug','locationType'].map(k=>[k,String(form.get(k)||'').trim().slice(0,300)]))
  if(!fields.name||!fields.altEn||!fields.altRu)return reply({error:'Name and both alternative texts are required'},400)
  const db=await bookingDb()
  const path='media/'+randomUUID()+'.webp'
