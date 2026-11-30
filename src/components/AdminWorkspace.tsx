@@ -5,12 +5,12 @@ import AdminBookings from '@/components/AdminBookings'
 import AdminSeo from '@/components/AdminSeo'
 import AdminMedia from '@/components/AdminMedia'
 
-const sections = [['bookings','Bookings'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos'],['seo','SEO & Indexing'],['media','Media Library']] as const
+const sections = [['bookings','Bookings'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['location','Locations'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos'],['seo','SEO & Indexing'],['media','Media Library']] as const
 type Kind = typeof sections[number][0]
 type Draft = Record<string,string>
 const common = ['titleEn','titleRu','slug','bodyEn','bodyRu','mediaUrl','seoEn','seoRu']
-const extras: Record<string,string[]> = {country:['latitude','longitude'],destination:['country','latitude','longitude'], 'dive-site':['country','destination','depth','depthRu','current','currentRu','visibility','visibilityRu','boat','boatRu'],activity:[], 'dive-trip':['country','destination','activity','price','currency','capacity','dates','itinerary'],blog:['activity','country','destination','excerptEn','excerptRu','articleDate','tagsEn','tagsRu'],video:['youtubeUrl','activity','country','destination','thumbnailUrl','uploadDate','duration']}
-const labels: Record<string,string> = {titleEn:'English title',titleRu:'Russian title',bodyEn:'English description / article',bodyRu:'Russian description / article',slug:'URL slug',mediaUrl:'Cover image URL',seoEn:'English SEO description',seoRu:'Russian SEO description',youtubeUrl:'YouTube URL'}
+const extras: Record<string,string[]> = {country:['latitude','longitude'],destination:['country','latitude','longitude'], 'dive-site':['country','destination','depth','depthRu','current','currentRu','visibility','visibilityRu','boat','boatRu'],activity:['locationLabel'],location:['country','destination','activity'], 'dive-trip':['country','destination','activity','price','currency','capacity','dates','itinerary'],blog:['activity','country','destination','excerptEn','excerptRu','articleDate','tagsEn','tagsRu'],video:['youtubeUrl','activity','country','destination','thumbnailUrl','uploadDate','duration']}
+const labels: Record<string,string> = {locationLabel:'Location field label (e.g. Hiking trail)',titleEn:'English title',titleRu:'Russian title',bodyEn:'English description / article',bodyRu:'Russian description / article',slug:'URL slug',mediaUrl:'Cover image URL',seoEn:'English SEO description',seoRu:'Russian SEO description',youtubeUrl:'YouTube URL'}
 const diveGroups = [
  {title:'General information',fields:['titleEn','titleRu','country','destination','bodyEn','bodyRu']},
  {title:'Diving conditions',fields:['depth','depthRu','current','currentRu','visibility','visibilityRu','boat','boatRu']},
