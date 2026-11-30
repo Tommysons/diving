@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 
-export const metadata = {title:'Maldives Group Dive Trips | LokaWndr',description:'7 nights and 14 dives in Mahibadhoo, South Ari Atoll, Maldives. Groups of 12–22 divers only. Explore certified-diver group packages with Scuba Therapy Maldives.'}
+export const metadata = {title:'Maldives Group Dive Trips',description:'7 nights and 14 dives in Mahibadhoo, South Ari Atoll, Maldives. Groups of 12–22 divers only. Explore certified-diver group packages with Scuba Therapy Maldives.',alternates:{canonical:'/dive-trips',languages:{en:'/dive-trips',ru:'/ru/dive-trips','x-default':'/dive-trips'}}}
 
 export default function DiveTripsPage() {
  return <><Header/><main className="min-h-screen bg-[#061725] text-white">
