@@ -1,10 +1,10 @@
 'use client'
 
+import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { useState, useMemo, useEffect } from 'react'
-import BookingForm from '@/components/BookingForm'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { DiveSite, diveSites, diveSitesRU } from '@/lib/data/diveSites'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -27,13 +27,10 @@ export default function DiveSiteDetail({ site, locale }: Props) {
 
   const imageList = useMemo(
     () =>
-      [site.imageUrl, site.diveMapUrl, ...(site.extraImages || [])].filter(
-        Boolean,
-      ),
+      [site.imageUrl, site.diveMapUrl, ...(site.extraImages || [])].filter((image): image is string => Boolean(image)),
     [site.imageUrl, site.diveMapUrl, site.extraImages],
   )
 
-  const [activeForm, setActiveForm] = useState(false)
   const [hoveredImage, setHoveredImage] = useState<string | null>(null)
 
   const goToPrev = () => {
@@ -50,31 +47,24 @@ export default function DiveSiteDetail({ site, locale }: Props) {
     )
   }
 
-  const goToPrevImage = () => {
-    if (!hoveredImage) return
-    const current = imageList.indexOf(hoveredImage)
-    const prevIndex = (current - 1 + imageList.length) % imageList.length
-    setHoveredImage(imageList[prevIndex]!)
-  }
-
-  const goToNextImage = () => {
-    if (!hoveredImage) return
-    const current = imageList.indexOf(hoveredImage)
-    const nextIndex = (current + 1) % imageList.length
-    setHoveredImage(imageList[nextIndex]!)
-  }
+  const stepImage = useCallback((offset: number) => {
+    setHoveredImage((current) => {
+      if (!current || !imageList.length) return current
+      const index = imageList.indexOf(current)
+      return imageList[(index + offset + imageList.length) % imageList.length]
+    })
+  }, [imageList])
 
   // Keyboard support
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (!hoveredImage) return
-      if (e.key === 'ArrowLeft') goToPrevImage()
-      if (e.key === 'ArrowRight') goToNextImage()
+      if (e.key === 'ArrowLeft') stepImage(-1)
+      if (e.key === 'ArrowRight') stepImage(1)
       if (e.key === 'Escape') setHoveredImage(null)
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [hoveredImage])
+  }, [stepImage])
 
   return (
     <>
@@ -112,10 +102,13 @@ export default function DiveSiteDetail({ site, locale }: Props) {
                       key={i}
                       whileHover={{ scale: 1.03 }}
                       className='cursor-pointer overflow-hidden rounded-xl shadow-md'
-                      onClick={() => setHoveredImage(img!)}
+                      onClick={() => setHoveredImage(img)}
                     >
-                      <img
-                        src={img!}
+                      <Image
+                        src={img}
+                        width={640}
+                        height={384}
+                        unoptimized={img.startsWith('https://')}
                         loading='lazy'
                         alt={`${site.name} ${i}`}
                         className='w-full h-48 object-cover hover:scale-110 transition duration-300'
@@ -162,7 +155,7 @@ export default function DiveSiteDetail({ site, locale }: Props) {
 
                   {/* LEFT ARROW */}
                   <button
-                    onClick={goToPrevImage}
+                    onClick={() => stepImage(-1)}
                     aria-label={locale === 'ru' ? 'Предыдущая фотография' : 'Previous photo'}
                     className='absolute left-3 top-1/2 -translate-y-1/2 shrink-0 bg-[#075a74] hover:bg-[#087b96] text-white w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition'
                   >
@@ -171,7 +164,7 @@ export default function DiveSiteDetail({ site, locale }: Props) {
 
                   {/* RIGHT ARROW */}
                   <button
-                    onClick={goToNextImage}
+                    onClick={() => stepImage(1)}
                     aria-label={locale === 'ru' ? 'Следующая фотография' : 'Next photo'}
                     className='absolute right-3 top-1/2 -translate-y-1/2 shrink-0 bg-[#075a74] hover:bg-[#087b96] text-white w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition'
                   >
@@ -213,28 +206,6 @@ function NavButton({
       onClick={onClick}
       aria-label={ariaLabel}
       className='shrink-0 bg-[#075a74] hover:bg-[#087b96] text-white w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shadow-md transition'
-    >
-      {children}
-    </button>
-  )
-}
-
-/* ZOOM BUTTON */
-function ZoomButton({
-  onClick,
-  position,
-  children,
-}: {
-  onClick: () => void
-  position: 'left' | 'right'
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`hidden sm:flex absolute ${
-        position === 'left' ? '-left-16' : '-right-16'
-      } top-1/2 -translate-y-1/2 text-white bg-cyan-700 hover:bg-cyan-800 rounded-full w-12 h-12 items-center justify-center transition hover:scale-110`}
     >
       {children}
     </button>

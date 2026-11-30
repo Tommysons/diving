@@ -20,12 +20,19 @@ async function main() {
   assert.deepEqual((await availability.json()).bookedTimes, ['10:00'])
   const conflict = await api.post('/api/book', { data: { ...booking, time: '11:00' } })
   assert.equal(conflict.status(), 400, 'overlapping booking rejected')
-  for (const prefix of ['', '/ru']) for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) {
-    const response = await api.get(`${prefix}/destinations/maldives/${slug}`)
-    assert.equal(response.status(), 404, `${prefix} ${slug} draft returns 404`)
+  const sitemapResponse = await api.get('/sitemap.xml')
+  assert.equal(sitemapResponse.status(), 200)
+  const sitemap = await sitemapResponse.text()
+  for (const prefix of ['', '/ru']) {
+    const guidesPath = `${prefix}/destinations/maldives`
+    assert.ok(sitemap.includes(`<loc>https://lokawndr.com${guidesPath}/wella-giri</loc>`), `${prefix} published guide appears in sitemap`)
+    for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) {
+      const path = `${guidesPath}/${slug}`
+      const response = await api.get(path)
+      assert.equal(response.status(), 404, `${path} draft returns 404`)
+      assert.ok(!sitemap.includes(`<loc>https://lokawndr.com${path}</loc>`), `${path} absent from sitemap`)
+    }
   }
-  const sitemap = await (await api.get('/sitemap.xml')).text()
-  for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.ok(!sitemap.includes(slug), `${slug} absent from sitemap`)
   const invalidContact = await api.post('/api/contact', { data: {} })
   assert.equal(invalidContact.status(), 400)
   const contact = await api.post('/api/contact', { data: { name: 'Test Visitor', email: 'visitor@example.invalid', subject: 'CI test', message: 'This is an isolated test message.' } })
@@ -44,14 +51,6 @@ async function main() {
       assert.ok(await page.locator('h1').count(), `${size.width} ${path} has heading`)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(overflow <= 2, `${size.width} ${path} horizontal overflow: ${overflow}`)
-      if (path.endsWith('/wella-giri')) {
-        const story = page.locator('#wella-story-title')
-        await story.scrollIntoViewIfNeeded()
-        assert.ok(await story.isVisible(), `${size.width} ${path} story heading visible`)
-        assert.equal(await page.locator('a[href="#dive-conditions"]').count(), 1, `${size.width} ${path} conditions link`)
-        assert.equal(await page.locator('#dive-conditions').count(), 1, `${size.width} ${path} conditions target`)
-        assert.equal(await page.locator('section[aria-labelledby="wella-story-title"] img').count(), 2, `${size.width} ${path} story photographs`)
-      }
     }
     const divePaths = [
       ...['chumphon-pinnacle', 'southwest-pinnacle', 'white-rock', 'twins', 'sattakut-shipwreck', '313-shipwreck'].map(slug => '/divesites/' + slug),
@@ -60,9 +59,12 @@ async function main() {
     for (const prefix of ['', '/ru']) for (const path of divePaths) {
       const response = await page.goto(base + prefix + path, { waitUntil: 'domcontentloaded' })
       assert.equal(response.status(), 200, `${size.width} ${prefix}${path} response`)
-      const story = page.locator(path.endsWith('/wella-giri') ? '#wella-story-title' : '#dive-story-title')
+      const story = page.locator('#dive-story-title')
       await story.scrollIntoViewIfNeeded()
       assert.ok(await story.isVisible(), `${size.width} ${prefix}${path} visual story`)
+      if (path.endsWith('/wella-giri')) {
+        assert.equal(await page.locator('section[aria-labelledby="dive-story-title"] img').count(), 2, `${size.width} ${prefix}${path} story photographs`)
+      }
       assert.equal(await page.locator('a[href=\"#dive-conditions\"]').count(), 1, `${size.width} ${prefix}${path} conditions link`)
       assert.equal(await page.locator('#dive-conditions').count(), 1, `${size.width} ${prefix}${path} conditions target`)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

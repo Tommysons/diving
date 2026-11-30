@@ -1,6 +1,5 @@
 // src/lib/data/blogPosts.ts
 
-import { head } from 'framer-motion/client'
 
 export interface BlogContentBlock {
   type: 'paragraph' | 'heading' | 'quote' | 'image' | 'list'

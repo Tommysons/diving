@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Image from 'next/image'
+import type { PublicGalleryMap } from '@/lib/publicMaldivesGalleries'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { publishedDiveSites, publishedDiveSitesRU } from '@/lib/data/diveSites'
@@ -10,7 +11,7 @@ const markers: Record<string,{x:number;y:number}> = {
  'white-rock':{x:28,y:60},'twins':{x:28,y:34},
  'sattakut-shipwreck':{x:24,y:48},'313-shipwreck':{x:73,y:43},
 }
-export default function KohTaoAtlas({locale}:{locale:'en'|'ru'}) {
+export default function KohTaoAtlas({locale,galleries}:{locale:'en'|'ru';galleries:PublicGalleryMap}) {
  const ru=locale==='ru', base=ru?'/ru':''
  const sites=ru?publishedDiveSitesRU:publishedDiveSites
  const [selected,setSelected]=useState<string|null>(null)
@@ -33,13 +34,13 @@ export default function KohTaoAtlas({locale}:{locale:'en'|'ru'}) {
  <span className='absolute bottom-4 left-4 rounded-full border border-white/20 bg-[#031a2c]/80 px-3 py-2 text-xs'>{ru?'Иллюстрация · Не для навигации':'Illustration · Not for navigation'}</span>
  </div>
  <aside aria-live='polite' className='min-w-0 rounded-3xl border border-white/15 bg-white/[.06] p-5 md:p-7'>
- {site?<><div className='relative aspect-[16/9] overflow-hidden rounded-xl'>{site.imageUrl&&<Image src={site.imageUrl} alt={site.name} fill sizes='(max-width:1024px) 100vw, 40vw' className='object-cover'/>}</div>
+ {site?<><div className='relative aspect-[16/9] overflow-hidden rounded-xl'>{galleries[site.slug]?.cover&&<Image src={galleries[site.slug].cover!.url} alt={galleries[site.slug].cover![locale==='ru'?'altRu':'altEn']} unoptimized={galleries[site.slug].cover!.url.startsWith('https://')} fill sizes='(max-width:1024px) 100vw, 40vw' className='object-cover'/>}</div>
  <h3 className='mt-5 text-2xl font-bold'>{site.name}</h3><p className='mt-3 text-sm leading-7 text-slate-200'>{site.longDescription}</p>
  <dl className='mt-5 grid grid-cols-3 gap-2 border-y border-white/15 py-4 text-xs'>
  <div><dt className='text-slate-400'>{t.depth}</dt><dd className='mt-1 font-bold'>{site.depth}</dd></div>
  <div><dt className='text-slate-400'>{t.current}</dt><dd className='mt-1 font-bold'>{site.current}</dd></div>
  <div><dt className='text-slate-400'>{t.visibility}</dt><dd className='mt-1 font-bold'>{site.visibility}</dd></div></dl>
- <h4 className='mt-5 font-bold'>{t.photos}</h4><div className='mt-3 grid grid-cols-3 gap-2'>{(site.extraImages||[]).filter(p=>!p.includes('-map.')).slice(0,6).map((p,i)=><a href={p} target='_blank' rel='noopener noreferrer' key={p} className='relative aspect-square overflow-hidden rounded-lg'><Image src={p} alt={site.name+' '+(i+1)} fill sizes='120px' className='object-cover hover:scale-110'/></a>)}</div>
+ <h4 className='mt-5 font-bold'>{t.photos}</h4><div className='mt-3 grid grid-cols-3 gap-2'>{(galleries[site.slug]?.photos||[]).map(photo=><a href={photo.url} target='_blank' rel='noopener noreferrer' key={photo.url} className='relative aspect-square overflow-hidden rounded-lg'><Image src={photo.url} alt={photo[locale==='ru'?'altRu':'altEn']} unoptimized={photo.url.startsWith('https://')} fill sizes='120px' className='object-cover hover:scale-110'/></a>)}</div>
  <Link href={base+'/divesites/'+site.slug} className='mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-100 px-5 py-3 font-bold text-[#03283b]'>{t.more}<ArrowRight size={16}/></Link>
  <p className='mt-5 text-xs text-slate-400'>{t.photoCredit}</p>
  </>:<p className='py-12 text-center text-slate-300'>{ru?'Выберите номер на карте или название ниже.':'Select a number on the map or a site below.'}</p>}

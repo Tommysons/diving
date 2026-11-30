@@ -47,7 +47,6 @@ export default function HouseReefAtlas({ russian = false }: { russian?: boolean 
     if (!el) return
     const ctx = el.getContext('2d')
     if (!ctx) { setFallback(true); return }
-    let frame = 0
     let raf = 0
     let width = 0
     let height = 0
@@ -127,7 +126,6 @@ export default function HouseReefAtlas({ russian = false }: { russian?: boolean 
           ctx.fill()
         }
       }
-      frame++
       raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
