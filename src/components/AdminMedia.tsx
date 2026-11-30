@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import {useEffect,useState} from 'react'
 type Media={_id:string;name:string;url:string;country:string;destination:string;activity:string;altEn:string;altRu:string;bytes:number;location?:string;locationSlug?:string;locationType?:string}
 type Options={countries:string[];destinations:{country:string;name:string}[];activities:{name:string;locationLabel:string}[];locations:{country:string;destination:string;activity:string;name:string;slug:string}[]}
@@ -32,7 +33,7 @@ export default function AdminMedia(){
  const [busy,setBusy]=useState(false)
  const [notice,setNotice]=useState('')
  async function load(){try{const r=await fetch('/api/dashboard/media',{cache:'no-store'});if(!r.ok)throw Error('Unable to load media library');setItems(await r.json());const o=await fetch('/api/dashboard/media/options',{cache:'no-store'});if(!o.ok)throw Error('Unable to load classification options');setOptions(await o.json())}catch(e){setNotice(e instanceof Error?e.message:'Loading failed')}}
- useEffect(()=>{void load()},[])
+ useEffect(()=>{let active=true;const controller=new AbortController();async function initialLoad(){try{const r=await fetch('/api/dashboard/media',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('Unable to load media library');const rows=await r.json();if(active)setItems(rows);const o=await fetch('/api/dashboard/media/options',{cache:'no-store',signal:controller.signal});if(!o.ok)throw Error('Unable to load classification options');const options=await o.json();if(active)setOptions(options)}catch(e){if(active)setNotice(e instanceof Error?e.message:'Loading failed')}}void initialLoad();return()=>{active=false;controller.abort()}},[])
  async function upload(){
  if(!file||busy)return
  if(!form.name?.trim()||!form.altEn?.trim()||!form.altRu?.trim()){setNotice('Complete image name and both alternative texts.');return}
@@ -61,5 +62,5 @@ export default function AdminMedia(){
  {notice&&<p role='status' className='rounded-lg bg-white/10 p-3'>{notice}</p>}
  <div className='flex gap-2'><input className={input} aria-label='Search media' placeholder='Search name, country, destination or activity' value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}>Refresh</button></div>
  <p className='text-sm'>{visible.length} images shown</p>
- <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>{visible.map(x=><article key={x._id} className='min-w-0 space-y-2 rounded-xl border border-white/20 p-3'><img src={x.url} alt={x.altEn} loading='lazy' className='aspect-video w-full rounded-lg object-cover unoptimized'/><h3 className='break-words font-semibold'>{x.name}</h3><p className='text-xs'>{[x.country,x.destination,x.activity,x.location].filter(Boolean).join(' · ')} · {Math.round(x.bytes/1024)} KB</p><p className='break-words text-sm'>{x.altEn}</p><p className='break-words text-sm'>{x.altRu}</p><div className='flex gap-3 text-sm'><a href={x.url} target='_blank' rel='noreferrer' className='underline'>View image</a><button onClick={async()=>{try{await navigator.clipboard.writeText(x.url);setNotice('Image URL copied. Paste it into a CMS image field.')}catch{setNotice('Copy failed. Open image and copy the address.')}}} className='underline'>Copy URL</button></div></article>)}</div></section>
+ <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>{visible.map(x=><article key={x._id} className='min-w-0 space-y-2 rounded-xl border border-white/20 p-3'><Image width={640} height={360} unoptimized src={x.url} alt={x.altEn} loading='lazy' className='aspect-video w-full rounded-lg object-cover'/><h3 className='break-words font-semibold'>{x.name}</h3><p className='text-xs'>{[x.country,x.destination,x.activity,x.location].filter(Boolean).join(' · ')} · {Math.round(x.bytes/1024)} KB</p><p className='break-words text-sm'>{x.altEn}</p><p className='break-words text-sm'>{x.altRu}</p><div className='flex gap-3 text-sm'><a href={x.url} target='_blank' rel='noreferrer' className='underline'>View image</a><button onClick={async()=>{try{await navigator.clipboard.writeText(x.url);setNotice('Image URL copied. Paste it into a CMS image field.')}catch{setNotice('Copy failed. Open image and copy the address.')}}} className='underline'>Copy URL</button></div></article>)}</div></section>
 }

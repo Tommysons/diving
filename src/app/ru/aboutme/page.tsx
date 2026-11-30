@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Footer from '@/components/Footer'
 import Header from '@/components/Header'
 import { motion } from 'framer-motion'
@@ -35,7 +36,7 @@ export default function AboutPageRu() {
             transition={{ duration: 0.6 }}
             className='bg-white/95 backdrop-blur-md p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-center gap-8'
           >
-            <img
+            <Image width={160} height={160}
               src='/images/badge.webp'
               alt='Фото инструктора'
               className='w-40 h-40 rounded-full object-cover shadow-md'

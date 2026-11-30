@@ -145,14 +145,3 @@ export const faqsRU: FAQItem[] = [
   },
 ]
 
-const moreInfo = `
-Group size	People care about personal attention
-Equipment included	Removes doubts
-Insurance	Builds trust
-Photos / videos	People ask about memories
-Private dives	Upsell
-Cancellation policy	Avoids conflict
-Language	International guests
-Health limits	Safety
-Depth limits	Confidence
-Time duration	Planning`

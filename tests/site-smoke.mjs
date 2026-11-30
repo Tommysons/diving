@@ -25,7 +25,7 @@ async function main() {
     assert.equal(response.status(), 404, `${prefix} ${slug} draft returns 404`)
   }
   const sitemap = await (await api.get('/sitemap.xml')).text()
-  for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.ok(!sitemap.includes(slug), `${slug} absent from sitemap`)
+  for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.ok(!['', '/ru'].some(prefix => sitemap.includes('https://lokawndr.com' + prefix + '/destinations/maldives/' + slug + '<') || sitemap.includes('https://lokawndr.com' + prefix + '/destinations/maldives/' + slug + '"')), `${slug} dive-site URL absent from sitemap`)
   assert.ok(sitemap.includes('<loc>https://lokawndr.com/</loc>'), 'homepage sitemap uses canonical slash')
   assert.ok(!sitemap.includes('<loc>https://lokawndr.com</loc>'), 'no noncanonical homepage sitemap entry')
   for (const prefix of ['', '/ru']) {

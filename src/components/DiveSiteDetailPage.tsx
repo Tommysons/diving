@@ -1,10 +1,10 @@
 'use client'
 
+import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { useState, useMemo, useEffect } from 'react'
-import BookingForm from '@/components/BookingForm'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { DiveSite, diveSites, diveSitesRU } from '@/lib/data/diveSites'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -33,7 +33,6 @@ export default function DiveSiteDetail({ site, locale }: Props) {
     [site.imageUrl, site.diveMapUrl, site.extraImages],
   )
 
-  const [activeForm, setActiveForm] = useState(false)
   const [hoveredImage, setHoveredImage] = useState<string | null>(null)
 
   const goToPrev = () => {
@@ -50,19 +49,19 @@ export default function DiveSiteDetail({ site, locale }: Props) {
     )
   }
 
-  const goToPrevImage = () => {
+  const goToPrevImage = useCallback(() => {
     if (!hoveredImage) return
     const current = imageList.indexOf(hoveredImage)
     const prevIndex = (current - 1 + imageList.length) % imageList.length
     setHoveredImage(imageList[prevIndex]!)
-  }
+  }, [hoveredImage, imageList])
 
-  const goToNextImage = () => {
+  const goToNextImage = useCallback(() => {
     if (!hoveredImage) return
     const current = imageList.indexOf(hoveredImage)
     const nextIndex = (current + 1) % imageList.length
     setHoveredImage(imageList[nextIndex]!)
-  }
+  }, [hoveredImage, imageList])
 
   // Keyboard support
   useEffect(() => {
@@ -74,7 +73,7 @@ export default function DiveSiteDetail({ site, locale }: Props) {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [hoveredImage])
+  }, [hoveredImage, goToPrevImage, goToNextImage])
 
   return (
     <>
@@ -114,7 +113,7 @@ export default function DiveSiteDetail({ site, locale }: Props) {
                       className='cursor-pointer overflow-hidden rounded-xl shadow-md'
                       onClick={() => setHoveredImage(img!)}
                     >
-                      <img
+                      <Image width={480} height={320} unoptimized
                         src={img!}
                         loading='lazy'
                         alt={`${site.name} ${i}`}
@@ -219,24 +218,3 @@ function NavButton({
   )
 }
 
-/* ZOOM BUTTON */
-function ZoomButton({
-  onClick,
-  position,
-  children,
-}: {
-  onClick: () => void
-  position: 'left' | 'right'
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`hidden sm:flex absolute ${
-        position === 'left' ? '-left-16' : '-right-16'
-      } top-1/2 -translate-y-1/2 text-white bg-cyan-700 hover:bg-cyan-800 rounded-full w-12 h-12 items-center justify-center transition hover:scale-110`}
-    >
-      {children}
-    </button>
-  )
-}
