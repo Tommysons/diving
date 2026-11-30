@@ -1,6 +1,9 @@
 'use client'
 import {useEffect,useState} from 'react'
-type Media={_id:string;name:string;url:string;country:string;destination:string;activity:string;altEn:string;altRu:string;bytes:number}
+type Media={_id:string;name:string;url:string;country:string;destination:string;activity:string;altEn:string;altRu:string;bytes:number;location?:string;locationSlug?:string;locationType?:string}
+type Options={countries:string[];destinations:{country:string;name:string}[];activities:{name:string;locationLabel:string}[];locations:{country:string;destination:string;activity:string;name:string;slug:string}[]}
+const same=(a:string,b:string)=>a.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')===b.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')
+const unique=(a:string[])=>[...new Set(a.filter(Boolean))].sort()
 const fields=['name','country','destination','activity','altEn','altRu'] as const
 const labels=['Image name','Country','Destination','Activity','English alternative text','Russian alternative text']
 const input='w-full rounded-lg border border-white/20 bg-[#0b3045] p-3 text-white'
@@ -21,13 +24,14 @@ async function optimize(file:File){
  }finally{image.close()}
 }
 export default function AdminMedia(){
+ const [options,setOptions]=useState<Options|null>(null)
  const [items,setItems]=useState<Media[]>([])
  const [form,setForm]=useState<Record<string,string>>({})
  const [file,setFile]=useState<File|null>(null)
  const [search,setSearch]=useState('')
  const [busy,setBusy]=useState(false)
  const [notice,setNotice]=useState('')
- async function load(){try{const r=await fetch('/api/dashboard/media',{cache:'no-store'});if(!r.ok)throw Error('Unable to load media library');setItems(await r.json())}catch(e){setNotice(e instanceof Error?e.message:'Loading failed')}}
+ async function load(){try{const r=await fetch('/api/dashboard/media',{cache:'no-store'});if(!r.ok)throw Error('Unable to load media library');setItems(await r.json());const o=await fetch('/api/dashboard/media/options',{cache:'no-store'});if(!o.ok)throw Error('Unable to load classification options');setOptions(await o.json())}catch(e){setNotice(e instanceof Error?e.message:'Loading failed')}}
  useEffect(()=>{void load()},[])
  async function upload(){
  if(!file||busy)return
@@ -36,7 +40,7 @@ export default function AdminMedia(){
  setBusy(true);setNotice('Optimizing image…')
  try{
  const blob=await optimize(file)
- const data=new FormData();data.append('image',blob,'image.webp');fields.forEach(k=>data.append(k,form[k]||''))
+ const data=new FormData();data.append('image',blob,'image.webp');[...fields,'location','locationSlug','locationType'].forEach(k=>data.append(k,form[k]||''))
  setNotice('Uploading image…')
  const r=await fetch('/api/dashboard/media',{method:'POST',body:data})
  const row=await r.json().catch(()=>null)
@@ -44,14 +48,18 @@ export default function AdminMedia(){
  setItems(old=>[row,...old]);setFile(null);setForm({});setNotice('Image uploaded successfully. Optimized size: '+Math.round(row.bytes/1024)+' KB.')
  }catch(e){setNotice(e instanceof Error?e.message:'Upload failed')}finally{setBusy(false)}
  }
- const visible=items.filter(x=>fields.some(k=>(x[k]||'').toLowerCase().includes(search.toLowerCase())))
+ const activityLabel=options?.activities.find(a=>same(a.name,form.activity||''))?.locationLabel||'Location'
+ const locations=options?.locations.filter(x=>same(x.country,form.country||'')&&same(x.destination,form.destination||'')&&same(x.activity,form.activity||''))||[]
+ function choose(k:string,v:string){setForm(old=>({...old,[k]:v,...(k==='country'?{destination:''}:{}),location:'',locationSlug:'',locationType:k==='activity'?(options?.activities.find(a=>same(a.name,v))?.locationLabel||'Location'):old.locationType||''}))}
+ function dropdown(k:string,label:string,values:string[]){return <label className='block text-sm'>{label}<select className={input} value={form[k]||''} onChange={e=>choose(k,e.target.value)}><option value=''>Select {label.toLowerCase()}</option>{unique(values).map(v=><option key={v}>{v}</option>)}</select></label>}
+ const visible=items.filter(x=>[...fields,'location' as const].some(k=>(x[k]||'').toLowerCase().includes(search.toLowerCase())))
  return <section className='space-y-5'><h2 className='text-2xl font-bold'>Media Library</h2><p className='text-sm text-slate-300'>Upload public website photos. Originals stay on your device; optimized WebP images are stored in Blob. Keep a separate backup of your originals.</p>
  <fieldset disabled={busy} className='space-y-3 rounded-xl border border-white/20 p-4'><legend className='px-2 font-semibold'>Upload photograph</legend>
- <label className='block text-sm'>Choose image<input key={file?'selected':'empty'} type='file' accept='image/jpeg,image/png,image/webp' className={input} onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);if(f)setForm(old=>({...old,name:f.name.replace(/\.[^.]+$/,'')}))}}/></label>
- <div className='grid gap-3 sm:grid-cols-2'>{fields.map((k,i)=><label className='block text-sm' key={k}>{labels[i]}<input className={input} maxLength={300} value={form[k]||''} onChange={e=>setForm(old=>({...old,[k]:e.target.value}))}/></label>)}</div>
+ <label className='block text-sm'>Choose image<input type='file' accept='image/jpeg,image/png,image/webp' className={input} onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);if(f)setForm(old=>({...old,name:f.name.replace(/\.[^.]+$/,'')}))}}/></label>
+ <div className='grid gap-3 sm:grid-cols-2'>{fields.filter(k=>!['country','destination','activity'].includes(k)).map(k=><label className='block text-sm' key={k}>{labels[fields.indexOf(k)]}<input className={input} maxLength={300} value={form[k]||''} onChange={e=>setForm(old=>({...old,[k]:e.target.value}))}/></label>)}{dropdown('country','Country',options?.countries||[])}{dropdown('destination','Destination',options?.destinations.filter(x=>same(x.country,form.country||'')).map(x=>x.name)||[])}{dropdown('activity','Activity',options?.activities.map(x=>x.name)||[])}<label className='block text-sm'>{activityLabel}<select className={input} value={form.locationSlug||''} onChange={e=>{const x=locations.find(x=>x.slug===e.target.value);setForm(old=>({...old,locationSlug:x?.slug||'',location:x?.name||'',locationType:activityLabel}))}}><option value=''>Unassigned</option>{locations.map((x,i)=><option key={x.slug+'-'+i} value={x.slug}>{x.name}</option>)}</select></label></div><p className='text-xs text-slate-300'>Classification only. To add activities or locations, save a draft in the corresponding dashboard section. This does not publish images to public pages.</p>
  <button type='button' disabled={!file||busy} onClick={()=>void upload()} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536] disabled:opacity-50'>{busy?'Processing…':'Optimize and upload'}</button></fieldset>
  {notice&&<p role='status' className='rounded-lg bg-white/10 p-3'>{notice}</p>}
  <div className='flex gap-2'><input className={input} aria-label='Search media' placeholder='Search name, country, destination or activity' value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}>Refresh</button></div>
  <p className='text-sm'>{visible.length} images shown</p>
- <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>{visible.map(x=><article key={x._id} className='min-w-0 space-y-2 rounded-xl border border-white/20 p-3'><img src={x.url} alt={x.altEn} loading='lazy' className='aspect-video w-full rounded-lg object-cover unoptimized'/><h3 className='break-words font-semibold'>{x.name}</h3><p className='text-xs'>{[x.country,x.destination,x.activity].filter(Boolean).join(' · ')} · {Math.round(x.bytes/1024)} KB</p><p className='break-words text-sm'>{x.altEn}</p><p className='break-words text-sm'>{x.altRu}</p><div className='flex gap-3 text-sm'><a href={x.url} target='_blank' rel='noreferrer' className='underline'>View image</a><button onClick={async()=>{try{await navigator.clipboard.writeText(x.url);setNotice('Image URL copied. Paste it into a CMS image field.')}catch{setNotice('Copy failed. Open image and copy the address.')}}} className='underline'>Copy URL</button></div></article>)}</div></section>
+ <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>{visible.map(x=><article key={x._id} className='min-w-0 space-y-2 rounded-xl border border-white/20 p-3'><img src={x.url} alt={x.altEn} loading='lazy' className='aspect-video w-full rounded-lg object-cover unoptimized'/><h3 className='break-words font-semibold'>{x.name}</h3><p className='text-xs'>{[x.country,x.destination,x.activity,x.location].filter(Boolean).join(' · ')} · {Math.round(x.bytes/1024)} KB</p><p className='break-words text-sm'>{x.altEn}</p><p className='break-words text-sm'>{x.altRu}</p><div className='flex gap-3 text-sm'><a href={x.url} target='_blank' rel='noreferrer' className='underline'>View image</a><button onClick={async()=>{try{await navigator.clipboard.writeText(x.url);setNotice('Image URL copied. Paste it into a CMS image field.')}catch{setNotice('Copy failed. Open image and copy the address.')}}} className='underline'>Copy URL</button></div></article>)}</div></section>
 }
