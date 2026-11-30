@@ -21,6 +21,7 @@ export async function POST(req:NextRequest){
  const photos=ids.map(id=>{const original=originalPhotos(page).find(p=>p.id===id);if(original)return original;const r=rows.find(x=>String(x._id)===id);if(!r)throw Error('Missing image');const u=new URL(r.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.public.blob.vercel-storage.com'))throw Error('Invalid image');return {url:u.href,altEn:String(r.altEn),altRu:String(r.altRu)}})
  await db.collection('media_galleries').updateOne({page},{$set:{fullGallery:true,ids,photos,coverId,cover:coverId?photos[ids.indexOf(coverId)]:null,updatedAt:new Date()}},{upsert:true})
  revalidatePath(page);revalidatePath('/ru'+page)
+ if(page.startsWith('/divesites/')){revalidatePath('/destinations/thailand');revalidatePath('/ru/destinations/thailand')}
  if(page.startsWith('/destinations/maldives/')){revalidatePath('/destinations/maldives');revalidatePath('/ru/destinations/maldives')}
  return NextResponse.json({success:true})
  }catch{return NextResponse.json({error:'Unable to publish gallery'},{status:503})}
