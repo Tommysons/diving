@@ -31,7 +31,7 @@ async function main() {
   for (const prefix of ['', '/ru']) {
     const retired = await api.get(prefix + '/divesites', { maxRedirects: 0 })
     assert.equal(retired.status(), 308, 'retired directory permanently redirects')
-    assert.equal(retired.headers().location, prefix + '/destinations/thailand')
+    assert.equal(retired.headers().location, prefix + '/destinations')
   }
   for (const slug of ['/divesites/junkyard-reef', '/ru/divesites/aow-leuk']) {
     assert.equal((await api.get(slug)).status(), 404, 'unpublished dive site stays unavailable')
