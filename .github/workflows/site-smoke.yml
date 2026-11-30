@@ -1,6 +1,8 @@
 name: Isolated site smoke tests
 on:
   pull_request:
+  push:
+    branches: [feature/seo-indexing-fixes]
   workflow_dispatch:
 permissions:
   contents: read
