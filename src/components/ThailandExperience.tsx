@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { PublicGalleryMap } from '@/lib/publicMaldivesGalleries'
 import Link from 'next/link'
 import { ArrowRight, Waves, Fish, Mail } from 'lucide-react'
 import { publishedDiveSites, publishedDiveSitesRU } from '@/lib/data/diveSites'
@@ -7,7 +8,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import KohTaoAtlas from '@/components/KohTaoAtlas'
 
-export default function ThailandExperience({ locale }: { locale: 'en' | 'ru' }) {
+export default function ThailandExperience({ locale,galleries }: { locale: 'en' | 'ru'; galleries:PublicGalleryMap }) {
  const ru=locale==='ru', base=ru?'/ru':''
  const t=ru?{
   label:'ГЛАВА 01 · ТАИЛАНД',title:'Дайвинг в Таиланде',intro:'От рифов Ко Тао до впечатляющих дайв-сайтов Андаманского моря.',
@@ -61,14 +62,14 @@ export default function ThailandExperience({ locale }: { locale: 'en' | 'ru' }) 
    <div id='koh-tao-sites' className='mt-12 scroll-mt-24'>
     <h3 className='text-3xl font-extrabold'>{ru?'Карта дайв-сайтов Ко Тао':'Koh Tao Dive Site Map'}</h3>
     <p className='mt-3 max-w-3xl text-sm leading-6 text-slate-300'>{ru?'Выберите номер на карте или название в списке, чтобы узнать больше. Расположение дайв-сайтов приблизительное; карта не предназначена для навигации.':'Select a number on the map or a site in the list to learn more. Dive-site locations are approximate; this illustration is not for navigation.'}</p>
-    <KohTaoAtlas locale={locale}/>
+    <KohTaoAtlas locale={locale} galleries={galleries}/>
     <h3 className='mt-12 text-3xl font-extrabold'>{t.gallery}</h3>
     <div className='mt-7 grid gap-7 lg:grid-cols-2'>
      {(ru ? publishedDiveSitesRU : publishedDiveSites).map(site => (
       <article key={site.slug} className='overflow-hidden rounded-2xl border border-white/15 bg-white/[.06]'>
        <Link href={base+'/divesites/'+site.slug} className='block'>
         <div className='relative aspect-[16/9] overflow-hidden'>
-         <Image src={site.imageUrl!} alt={site.name} fill sizes='(max-width: 1024px) 100vw, 50vw' className='object-cover transition-transform duration-500 hover:scale-105'/>
+         <Image src={galleries[site.slug]?.cover?.url||site.imageUrl!} alt={galleries[site.slug]?.cover?.[locale==='ru'?'altRu':'altEn']||site.name} unoptimized={Boolean(galleries[site.slug]?.cover?.url.startsWith('https://'))} fill sizes='(max-width: 1024px) 100vw, 50vw' className='object-cover transition-transform duration-500 hover:scale-105'/>
         </div>
        </Link>
        <div className='p-6'>
@@ -80,12 +81,12 @@ export default function ThailandExperience({ locale }: { locale: 'en' | 'ru' }) 
          <div><dt className='text-slate-400'>{t.visibility}</dt><dd className='mt-1 font-semibold'>{site.visibility}</dd></div>
         </dl>
         {site.thingsToSee && site.thingsToSee.length>0 && <p className='mt-4 text-sm leading-6 text-slate-200'><strong>{t.see}: </strong>{site.thingsToSee.join(', ')}</p>}
-        {site.extraImages && site.extraImages.filter(url=>/\.(webp|jpg|jpeg|png)$/i.test(url) && !url.includes('-map.')).length>0 && <>
+        {Boolean(galleries[site.slug]?.photos.length) && <>
          <h5 className='mt-6 text-sm font-bold uppercase tracking-wider text-cyan-200'>{t.photos}</h5>
          <div className='mt-3 grid grid-cols-3 gap-2'>
-          {site.extraImages.filter(url=>/\.(webp|jpg|jpeg|png)$/i.test(url) && !url.includes('-map.')).slice(0,6).map((url,i)=>(
-           <a key={url} href={url} target='_blank' rel='noopener noreferrer' aria-label={site.name+' photo '+(i+1)} className='relative aspect-square overflow-hidden rounded-lg'>
-            <Image src={url} alt={site.name+' underwater photo '+(i+1)} fill sizes='(max-width: 768px) 33vw, 16vw' className='object-cover transition hover:scale-110'/>
+          {(galleries[site.slug]?.photos||[]).map((photo,i)=>(
+           <a key={photo.url} href={photo.url} target='_blank' rel='noopener noreferrer' aria-label={site.name+' photo '+(i+1)} className='relative aspect-square overflow-hidden rounded-lg'>
+            <Image src={photo.url} alt={photo[locale==='ru'?'altRu':'altEn']} unoptimized={photo.url.startsWith('https://')} fill sizes='(max-width: 768px) 33vw, 16vw' className='object-cover transition hover:scale-110'/>
            </a>
           ))}
          </div>
