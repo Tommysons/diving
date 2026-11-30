@@ -10,7 +10,7 @@ export default async function MaldivesDiveGuide({site,locale}:{site:Site;locale:
  const yuki=site.slug==='yuki-reef'
  const bandidhoo=site.slug==='bandidhoo-giri'
  const photos=bandidhoo?['cover','gallery-1','gallery-2','gallery-3','gallery-4'].map(n=>`/images/dive-sites/bandidhoo-giri/${n}.webp`):yuki?[4,1,2,3,5].map(n=>`/images/dive-sites/yuki-reef/${n}.webp`):wella?[2,4,7,6,1].map(n=>`/images/dive-sites/wella-giri/${n}.png`):lhohi?[2,7,4,5,3].map(n=>`/images/dive-sites/lhohi-caves/${n}.png`):[]
- const published=bandidhoo?await readGallery('/destinations/maldives/bandidhoo-giri').catch(()=>null):null
+ const published=!wella?await readGallery('/destinations/maldives/'+site.slug).then(g=>g.published?g:null).catch(()=>null):null
  const questions: Record<string, {en:[string,string][],ru:[string,string][]}> = {
   'bandidhoo-giri': {
    en:[['What is the depth at Bandidhoo Giri?','The pinnacle rises from about 35 m to 2 m below the surface. Dive within your certification and experience.'],['What conditions should I expect?','Visibility is around 10 m or more, currents range from slow to strong, and the boat ride takes about 30 minutes. Confirm conditions locally.']],
