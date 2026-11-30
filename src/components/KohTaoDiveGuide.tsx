@@ -1,7 +1,8 @@
+import { readGallery } from '@/lib/mediaGallery'
 import DiveGuideLayout, { type DiveGuide } from '@/components/DiveGuideLayout'
 import { publishedDiveSites, publishedDiveSitesRU, type DiveSite } from '@/lib/data/diveSites'
 
-export default function KohTaoDiveGuide({site,locale}:{site:DiveSite;locale:'en'|'ru'}) {
+export default async function KohTaoDiveGuide({site,locale}:{site:DiveSite;locale:'en'|'ru'}) {
  const ru=locale==='ru', base=ru?'/ru':'', depthNeedsConfirmation=site.slug==='sattakut-shipwreck'
  const sites=ru?publishedDiveSitesRU:publishedDiveSites, index=sites.findIndex(item=>item.slug===site.slug)
  const previous=sites[(index-1+sites.length)%sites.length], next=sites[(index+1)%sites.length]
@@ -36,11 +37,12 @@ export default function KohTaoDiveGuide({site,locale}:{site:DiveSite;locale:'en'
   }
  }
  const faq=questions[site.slug]?.[locale]?.map(([question,answer])=>({question,answer}))
+ const published=await readGallery('/divesites/'+site.slug).then(g=>g.published?g:null).catch(()=>null)
  const guide:DiveGuide={
   faqs:faq,
   video:videos[site.slug],
-  destination:'thailand', name:site.name, intro:site.shortDescription, description:site.longDescription, cover:site.imageUrl,
-  photos:(site.extraImages??[]).filter(src=>/\.(webp|jpg|jpeg|png)$/i.test(src)&&!src.includes('-map.')),
+  destination:'thailand', name:site.name, intro:site.shortDescription, description:site.longDescription, cover:published?.cover?.url||site.imageUrl,coverAlt:published?.cover?.[ru?'altRu':'altEn'],photoAlts:Object.fromEntries((published?.photos||[]).map(p=>[p.url,p[ru?'altRu':'altEn']])),
+  photos:published?published.photos.map(p=>p.url):(site.extraImages??[]).filter(src=>/\.(webp|jpg|jpeg|png)$/i.test(src)&&!src.includes('-map.')),
   conditions:[{label:ru?'Глубина':'Depth',value:depthNeedsConfirmation?(ru?'Уточняйте':'Check locally'):site.depth},{label:ru?'Течение':'Current',value:site.current},{label:ru?'Видимость':'Visibility',value:site.visibility}],
   marineLife:site.thingsToSee,backHref:`${base}/destinations/thailand#koh-tao-sites`,mapHref:`${base}/destinations/thailand#koh-tao-sites`,locale,
   photoCredit:ru?'Подводные фотографии: Mia':'Underwater photography: Mia',depthNeedsConfirmation,
