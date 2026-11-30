@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
 type Media={_id:string;name:string;url:string;country:string;destination:string;activity:string;altEn:string;altRu:string;bytes:number;location?:string;locationSlug?:string;locationType?:string}
 type Options={countries:string[];destinations:{country:string;name:string}[];activities:{name:string;locationLabel:string}[];locations:{country:string;destination:string;activity:string;name:string;slug:string}[]}
 const same=(a:string,b:string)=>a.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')===b.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')
@@ -29,13 +29,14 @@ export default function AdminMedia(){
  const [gallery,setGallery]=useState<string[]>([])
  const [cover,setCover]=useState('')
  const [galleryReady,setGalleryReady]=useState(false)
+ const requestVersion=useRef(0)
  const [targets,setTargets]=useState<{page:string;name:string;country:string;destination:string;activity:string}[]>([])
  const [country,setCountry]=useState('Maldives'),[destination,setDestination]=useState('Dhaalu Atoll'),[activity,setActivity]=useState('Scuba diving')
  const [page,setPage]=useState('/destinations/maldives/bandidhoo-giri')
  const target=targets.find(t=>t.page===page)
  const matching=targets.filter(t=>t.country===country&&t.destination===destination&&t.activity===activity)
- function changePage(v:string){setGalleryReady(false);setGallery([]);setCover('');setPage(v)}
- async function loadGallery(){setGalleryReady(false);if(!page)return;try{const r=await fetch('/api/dashboard/media/gallery?page='+encodeURIComponent(page),{cache:'no-store'});if(!r.ok)throw Error('Gallery unavailable');const g=await r.json();setOriginals(g.originalPhotos);setPublishedPhotos(Object.fromEntries(g.ids.map((id:string,i:number)=>[id,g.photos[i]])));setGallery(g.ids);setCover(g.coverId);setGalleryReady(true)}catch{setNotice('Unable to load published gallery')}}
+ function changePage(v:string){requestVersion.current++;setGalleryReady(false);setGallery([]);setCover('');setPage(v)}
+ async function loadGallery(){const version=++requestVersion.current;setGalleryReady(false);if(!page)return;try{const r=await fetch('/api/dashboard/media/gallery?page='+encodeURIComponent(page),{cache:'no-store'});if(!r.ok)throw Error('Gallery unavailable');const g=await r.json();if(version!==requestVersion.current)return;setOriginals(g.originalPhotos);setPublishedPhotos(Object.fromEntries(g.ids.map((id:string,i:number)=>[id,g.photos[i]])));setGallery(g.ids);setCover(g.coverId);setGalleryReady(true)}catch{if(version===requestVersion.current)setNotice('Unable to load published gallery')}}
  async function publishGallery(){if(!galleryReady||busy||!gallery.length||!cover||!window.confirm('Replace the public gallery selection on both language pages? Source files will not be deleted.'))return;setBusy(true);try{const r=await fetch('/api/dashboard/media/gallery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page,ids:gallery,coverId:cover})});if(!r.ok)throw Error('Publishing failed');setNotice('Gallery published in English and Russian.')}catch(e){setNotice(e instanceof Error?e.message:'Publishing failed')}finally{setBusy(false)}}
  const [options,setOptions]=useState<Options|null>(null)
  const [items,setItems]=useState<Media[]>([])
