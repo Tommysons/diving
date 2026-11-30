@@ -25,7 +25,18 @@ async function main() {
     assert.equal(response.status(), 404, `${prefix} ${slug} draft returns 404`)
   }
   const sitemap = await (await api.get('/sitemap.xml')).text()
-  for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.ok(!sitemap.includes(slug), `${slug} absent from sitemap`)
+  for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.ok(!['', '/ru'].some(prefix => sitemap.includes('https://lokawndr.com' + prefix + '/destinations/maldives/' + slug + '<') || sitemap.includes('https://lokawndr.com' + prefix + '/destinations/maldives/' + slug + '"')), `${slug} dive-site URL absent from sitemap`)
+  assert.ok(sitemap.includes('<loc>https://lokawndr.com/</loc>'), 'homepage sitemap uses canonical slash')
+  assert.ok(!sitemap.includes('<loc>https://lokawndr.com</loc>'), 'no noncanonical homepage sitemap entry')
+  for (const prefix of ['', '/ru']) {
+    const retired = await api.get(prefix + '/divesites', { maxRedirects: 0 })
+    assert.equal(retired.status(), 308, 'retired directory permanently redirects')
+    assert.equal(retired.headers().location, prefix + '/destinations')
+  }
+  for (const slug of ['/divesites/junkyard-reef', '/ru/divesites/aow-leuk']) {
+    assert.equal((await api.get(slug)).status(), 404, 'unpublished dive site stays unavailable')
+    assert.ok(!sitemap.includes(slug), 'unpublished dive site absent from sitemap')
+  }
   const invalidContact = await api.post('/api/contact', { data: {} })
   assert.equal(invalidContact.status(), 400)
   const contact = await api.post('/api/contact', { data: { name: 'Test Visitor', email: 'visitor@example.invalid', subject: 'CI test', message: 'This is an isolated test message.' } })
@@ -44,6 +55,12 @@ async function main() {
       assert.ok(await page.locator('h1').count(), `${size.width} ${path} has heading`)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(overflow <= 2, `${size.width} ${path} horizontal overflow: ${overflow}`)
+      if (path === '/' || path === '/ru') {
+        assert.equal(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).href, new URL('https://lokawndr.com' + path).href)
+        for (const [lang, href] of [['en', '/'], ['ru', '/ru'], ['x-default', '/']]) {
+          assert.equal(new URL(await page.locator('link[rel="alternate"][hreflang="' + lang + '"]').getAttribute('href')).href, new URL('https://lokawndr.com' + href).href)
+        }
+      }
       if (path.endsWith('/wella-giri')) {
         const story = page.locator('#wella-story-title')
         await story.scrollIntoViewIfNeeded()
@@ -55,7 +72,7 @@ async function main() {
     }
     const divePaths = [
       ...['chumphon-pinnacle', 'southwest-pinnacle', 'white-rock', 'twins', 'sattakut-shipwreck', '313-shipwreck'].map(slug => '/divesites/' + slug),
-      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef'].map(slug => '/destinations/maldives/' + slug),
+      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef', 'bandidhoo-giri'].map(slug => '/destinations/maldives/' + slug),
     ]
     for (const prefix of ['', '/ru']) for (const path of divePaths) {
       const response = await page.goto(base + prefix + path, { waitUntil: 'domcontentloaded' })

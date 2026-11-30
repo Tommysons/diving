@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import AtlasGlobe from '@/components/AtlasGlobe'
-import { ArrowLeft, ArrowRight, Globe2, MapPin, RotateCcw, Waves } from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import ViluAtlas from '@/components/ViluAtlas'
@@ -9,11 +9,9 @@ import KohTaoAtlas from '@/components/KohTaoAtlas'
 
 type Destination = 'earth' | 'thailand' | 'maldives'
 export default function LokaWndrAtlas({locale}:{locale:'en'|'ru'}) {
- const ru=locale==='ru', base=ru?'/ru':''
+ const ru=locale==='ru'
  const [destination,setDestination]=useState<Destination>('earth')
- const [selected,setSelected]=useState<string|null>(null)
- const [spin,setSpin]=useState(0)
- const [dragStart,setDragStart]=useState<number|null>(null)
+ const [resetKey,setResetKey]=useState(0)
  const t=ru?{
   eyebrow:'LOKAWNDR · ИНТЕРАКТИВНЫЙ АТЛАС',title:'Одна планета. Бесконечный океан.',lead:'Выберите направление и откройте места для дайвинга.',
   thailand:'Таиланд',maldives:'Мальдивы',explore:'Исследовать Ко Тао',soon:'Открыть Мальдивы',back:'Назад к Земле',sites:'Места для дайвинга · Ко Тао',
@@ -34,16 +32,16 @@ export default function LokaWndrAtlas({locale}:{locale:'en'|'ru'}) {
  <p className='mt-5 max-w-2xl text-lg text-slate-300'>{t.lead}</p>
  {destination==='earth'?<>
  <div className='relative mx-auto mt-7 h-[390px] max-w-[950px] overflow-hidden rounded-[2rem] border border-cyan-400/15 bg-[#020b19] md:h-[570px]'>
- <AtlasGlobe focus='earth' locale={locale} onSelect={(target)=>{setDestination(target);setSelected(null)}}/>
+ <AtlasGlobe key={resetKey} focus='earth' locale={locale} onSelect={(target)=>{setDestination(target)}}/>
  <div className='pointer-events-none absolute bottom-5 left-0 right-0 text-center text-xs tracking-wider text-cyan-100/70'>{t.globeNote}</div>
  </div>
  <div className='mx-auto mt-3 flex max-w-2xl flex-wrap justify-center gap-4'>
- <button onClick={()=>{setDestination('thailand');setSelected(null)}} className='flex items-center gap-3 rounded-2xl border border-cyan-300/40 bg-cyan-500/20 px-6 py-4 font-bold transition hover:bg-cyan-400/30'>{t.thailand}<ArrowRight size={17}/></button>
- <button onClick={()=>{setDestination('maldives');setSelected(null)}} className='flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-6 py-4 font-bold transition hover:bg-white/20'>{t.maldives}<ArrowRight size={17}/></button>
- <button onClick={()=>setSpin(0)} className='flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-300 hover:bg-white/10'><RotateCcw size={16}/>{t.reset}</button>
+ <button onClick={()=>{setDestination('thailand')}} className='flex items-center gap-3 rounded-2xl border border-cyan-300/40 bg-cyan-500/20 px-6 py-4 font-bold transition hover:bg-cyan-400/30'>{t.thailand}<ArrowRight size={17}/></button>
+ <button onClick={()=>{setDestination('maldives')}} className='flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-6 py-4 font-bold transition hover:bg-white/20'>{t.maldives}<ArrowRight size={17}/></button>
+ <button onClick={()=>setResetKey(key=>key+1)} className='flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-300 hover:bg-white/10'><RotateCcw size={16}/>{t.reset}</button>
  </div>
  </>:<>
- <button onClick={()=>{setDestination('earth');setSelected(null)}} className='mt-9 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10'><ArrowLeft size={17}/>{t.back}</button>
+ <button onClick={()=>{setDestination('earth')}} className='mt-9 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10'><ArrowLeft size={17}/>{t.back}</button>
  {destination==='thailand'?<>
  <h2 className='mt-7 text-3xl font-extrabold'>{t.sites}</h2>
  <p className='mt-3 max-w-3xl text-sm text-slate-400'>{t.mapNote}</p>

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { contactSchema } from '@/lib/validation/contactSchema'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import {formCard,formHeading,formIntro,formInput,formLabel,formButton} from '@/lib/styles/form'
+import {formCard,formIntro,formInput,formLabel,formButton} from '@/lib/styles/form'
 
 export default function ContactPageRu() {
   const [form, setForm] = useState({
