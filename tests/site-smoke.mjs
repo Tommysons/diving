@@ -56,9 +56,9 @@ async function main() {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(overflow <= 2, `${size.width} ${path} horizontal overflow: ${overflow}`)
       if (path === '/' || path === '/ru') {
-        assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://lokawndr.com' + path)
+        assert.equal(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).href, new URL('https://lokawndr.com' + path).href)
         for (const [lang, href] of [['en', '/'], ['ru', '/ru'], ['x-default', '/']]) {
-          assert.equal(await page.locator('link[rel="alternate"][hreflang="' + lang + '"]').getAttribute('href'), 'https://lokawndr.com' + href)
+          assert.equal(new URL(await page.locator('link[rel="alternate"][hreflang="' + lang + '"]').getAttribute('href')).href, new URL('https://lokawndr.com' + href).href)
         }
       }
       if (path.endsWith('/wella-giri')) {
