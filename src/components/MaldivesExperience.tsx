@@ -77,6 +77,7 @@ export default function MaldivesExperience({ locale, galleries }: { locale: 'en'
           {name:'Yuki Reef',depth:'30–35 m',boat:'~15 min',en:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.en,ru:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.ru},
           {name:'Udhdhoo Reef',boat:'10 min',...maldivesDetails['Udhdhoo Reef']},
           {name:'Wella Giri',depth:'10–35 m',boat:'~25 min',en:maldivesGuideSites.find(s=>s.slug==='wella-giri')!.en,ru:maldivesGuideSites.find(s=>s.slug==='wella-giri')!.ru},
+          {name:'Napoleon Reef',depth:'3–35 m',boat:'~5 min',en:maldivesGuideSites.find(s=>s.slug==='napoleon-reef')!.en,ru:maldivesGuideSites.find(s=>s.slug==='napoleon-reef')!.ru},
           {name:'Bandidhoo Giri',depth:'2–35 m',boat:'~30 min',en:maldivesGuideSites.find(s=>s.slug==='bandidhoo-giri')!.en,ru:maldivesGuideSites.find(s=>s.slug==='bandidhoo-giri')!.ru},
           {name:'Lhohi Caves',depth:'5–30 m',boat:'~15 min',en:maldivesGuideSites.find(s=>s.slug==='lhohi-caves')!.en,ru:maldivesGuideSites.find(s=>s.slug==='lhohi-caves')!.ru},
         ].map(site=><article key={site.name} className='group relative overflow-hidden rounded-2xl border border-white/15 bg-white/[.06] transition-colors hover:border-cyan-200/50 hover:bg-white/[.09]'>
