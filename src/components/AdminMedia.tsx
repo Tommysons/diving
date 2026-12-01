@@ -62,7 +62,8 @@ export default function AdminMedia(){
  const [options,setOptions]=useState<Options|null>(null)
  const [items,setItems]=useState<Media[]>([])
  const [form,setForm]=useState<Record<string,string>>({})
- const [file,setFile]=useState<File|null>(null)
+ const [files,setFiles]=useState<File[]>([])
+ const [fileInputKey,setFileInputKey]=useState(0)
  const [search,setSearch]=useState('')
  const [busy,setBusy]=useState(false)
  const load=useCallback(()=>{
@@ -93,19 +94,29 @@ export default function AdminMedia(){
   void loadGallery(page)
  },[loadGallery,page])
  async function upload(){
- if(!file||busy)return
- if(!form.name?.trim()||!form.altEn?.trim()||!form.altRu?.trim()){setNotice('Complete image name and both alternative texts.');return}
- if(!window.confirm('Upload this photograph to public storage? Anyone with its URL can view it.'))return
+ if(!files.length||busy)return
+ if((files.length===1&&!form.name?.trim())||!form.altEn?.trim()||!form.altRu?.trim()){setNotice('Complete the image name and both alternative texts.');return}
+ if(!window.confirm(`Upload ${files.length} photograph(s) to public storage? Anyone with their URLs can view them. The alternative text and classification will be applied to every selected image.`))return
  setBusy(true);setNotice('Optimizing image…')
- try{
- const blob=await optimize(file)
- const data=new FormData();data.append('image',blob,'image.webp');[...fields,'location','locationSlug','locationType'].forEach(k=>data.append(k,form[k]||''))
- setNotice('Uploading image…')
- const r=await fetch('/api/dashboard/media',{method:'POST',body:data})
- const row=await r.json().catch(()=>null)
- if(!r.ok||!row)throw Error(row?.error||'Upload failed')
- setItems(old=>[row,...old]);setFile(null);setForm({});setNotice('Image uploaded successfully. Optimized size: '+Math.round(row.bytes/1024)+' KB.')
- }catch(e){setNotice(e instanceof Error?e.message:'Upload failed')}finally{setBusy(false)}
+ const failures:File[]=[]
+ let uploaded=0
+ for(const [index,file] of files.entries()){
+  try{
+   setNotice(`Processing ${index+1} of ${files.length}: ${file.name}`)
+   const blob=await optimize(file)
+   const data=new FormData();data.append('image',blob,'image.webp')
+   ;[...fields,'location','locationSlug','locationType'].forEach(k=>data.append(k,k==='name'&&files.length>1?file.name.replace(/\.[^.]+$/,'').slice(0,300):form[k]||''))
+   const r=await fetch('/api/dashboard/media',{method:'POST',body:data})
+   const row=await r.json().catch(()=>null)
+   if(!r.ok||!row)throw Error(row?.error||'Upload failed')
+   setItems(old=>[row,...old]);uploaded++
+  }catch{failures.push(file)}
+ }
+ setFiles(failures)
+ if(failures.length===1)setForm(old=>({...old,name:failures[0].name.replace(/\.[^.]+$/,'')}))
+ if(!failures.length){setForm({});setFileInputKey(old=>old+1)}
+ setNotice(failures.length?`${uploaded} uploaded. ${failures.length} failed: ${failures.map(f=>f.name).join(', ')}. Retry the remaining images.`:`${uploaded} image(s) uploaded successfully.`)
+ setBusy(false)
  }
  const activityLabel=options?.activities.find(a=>same(a.name,form.activity||''))?.locationLabel||'Location'
  const locations=options?.locations.filter(x=>same(x.country,form.country||'')&&same(x.destination,form.destination||'')&&same(x.activity,form.activity||''))||[]
@@ -114,9 +125,10 @@ export default function AdminMedia(){
  const visible=items.filter(x=>[...fields,'location' as const].some(k=>(x[k]||'').toLowerCase().includes(search.toLowerCase())))
  return <section className='space-y-5'><h2 className='text-2xl font-bold'>Media Library</h2><p className='text-sm text-slate-300'>Upload public website photos. Originals stay on your device; optimized WebP images are stored in Blob. Keep a separate backup of your originals.</p>
  <fieldset disabled={busy} className='space-y-3 rounded-xl border border-white/20 p-4'><legend className='px-2 font-semibold'>Upload photograph</legend>
- <label className='block text-sm'>Choose image<input type='file' accept='image/jpeg,image/png,image/webp' className={input} onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);if(f)setForm(old=>({...old,name:f.name.replace(/\.[^.]+$/,'')}))}}/></label>
+ <label className='block text-sm'>Choose images<input key={fileInputKey} type='file' multiple accept='image/jpeg,image/png,image/webp' className={input} onChange={e=>{const selected=Array.from(e.target.files||[]);setFiles(selected);if(selected.length===1)setForm(old=>({...old,name:selected[0].name.replace(/\.[^.]+$/,'')}))}}/></label>
+ {files.length>1&&<p className='text-sm'>Each image uses its filename as its name. The alternative text and classification below apply to all selected images.</p>}
  <div className='grid gap-3 sm:grid-cols-2'>{fields.filter(k=>!['country','destination','activity'].includes(k)).map(k=><label className='block text-sm' key={k}>{labels[fields.indexOf(k)]}<input className={input} maxLength={300} value={form[k]||''} onChange={e=>setForm(old=>({...old,[k]:e.target.value}))}/></label>)}{dropdown('country','Country',options?.countries||[])}{dropdown('destination','Destination',options?.destinations.filter(x=>same(x.country,form.country||'')).map(x=>x.name)||[])}{dropdown('activity','Activity',options?.activities.map(x=>x.name)||[])}<label className='block text-sm'>{activityLabel}<select className={input} value={form.locationSlug||''} onChange={e=>{const x=locations.find(x=>x.slug===e.target.value);setForm(old=>({...old,locationSlug:x?.slug||'',location:x?.name||'',locationType:activityLabel}))}}><option value=''>Unassigned</option>{locations.map((x,i)=><option key={x.slug+'-'+i} value={x.slug}>{x.name}</option>)}</select></label></div><p className='text-xs text-slate-300'>Classification only. To add activities or locations, save a draft in the corresponding dashboard section. This does not publish images to public pages.</p>
- <button type='button' disabled={!file||busy} onClick={()=>void upload()} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536] disabled:opacity-50'>{busy?'Processing…':'Optimize and upload'}</button></fieldset>
+ <button type='button' disabled={!files.length||busy} onClick={()=>void upload()} className='rounded-lg bg-cyan-100 px-4 py-2 font-semibold text-[#062536] disabled:opacity-50'>{busy?'Processing…':'Optimize and upload'}</button></fieldset>
  {notice&&<p role='status' className='rounded-lg bg-white/10 p-3'>{notice}</p>}
  <div className='flex gap-2'><input className={input} aria-label='Search media' placeholder='Search name, country, destination or activity' value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>void load()} disabled={busy}>Refresh</button></div>
  <div className='grid gap-3 sm:grid-cols-2'>
