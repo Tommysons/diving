@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
+import { ObjectId } from 'mongodb'
+import { revalidatePath } from 'next/cache'
+import { validGalleryPage } from '@/lib/mediaGallery'
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}})
+export async function PATCH(req:NextRequest){
+ if(!await requireAdmin()||req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Forbidden'},403)
+ try{
+  const body=await req.json()
+  if(typeof body.id!=='string'||!/^[a-f0-9]{24}$/.test(body.id))return reply({error:'Invalid image'},400)
+  const keys=['name','country','destination','activity','altEn','altRu','location','locationSlug','locationType'] as const
+  if(keys.some(k=>typeof body[k]!=='string'||body[k].length>300))return reply({error:'Invalid image details'},400)
+  const fields=Object.fromEntries(keys.map(k=>[k,body[k].trim()]))
+  if(!fields.name||!fields.altEn||!fields.altRu)return reply({error:'Name and both alternative texts are required'},400)
+  const db=await bookingDb()
+  const result=await db.collection('media_library').findOneAndUpdate({_id:new ObjectId(body.id)},{$set:{...fields,updatedAt:new Date()}},{returnDocument:'after'})
+  if(!result)return reply({error:'Image not found'},404)
+  const galleries=await db.collection('media_galleries').find({ids:body.id},{projection:{page:1}}).toArray()
+  for(const gallery of galleries){if(validGalleryPage(gallery.page)){revalidatePath(gallery.page);revalidatePath('/ru'+gallery.page)}}
+  for(const path of ['/atlas','/ru/atlas','/destinations/thailand','/ru/destinations/thailand','/destinations/maldives','/ru/destinations/maldives'])revalidatePath(path)
+  return reply(result)
+ }catch{return reply({error:'Unable to update image details'},503)}
+}
 export async function GET(){
  if(!await requireAdmin())return reply({error:'Forbidden'},403)
  try{return reply(await (await bookingDb()).collection('media_library').find({}).sort({createdAt:-1}).limit(500).toArray())}catch{return reply({error:'Unable to load media'},503)}
