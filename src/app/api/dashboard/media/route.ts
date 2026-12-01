@@ -1,3 +1,4 @@
+import { withMediaMutation } from '@/lib/mediaMutation'
 import { del } from '@vercel/blob'
 import { containsMediaUrl } from '@/lib/mediaReferences'
 import { NextRequest, NextResponse } from 'next/server'
@@ -19,7 +20,7 @@ export async function PATCH(req:NextRequest){
   const fields=Object.fromEntries(keys.map(k=>[k,body[k].trim()]))
   if(!fields.name||!fields.altEn||!fields.altRu)return reply({error:'Name and both alternative texts are required'},400)
   const db=await bookingDb()
-  const result=await db.collection('media_library').findOneAndUpdate({_id:new ObjectId(body.id)},{$set:{...fields,updatedAt:new Date()}},{returnDocument:'after'})
+  const result=await db.collection('media_library').findOneAndUpdate({_id:new ObjectId(body.id),deletionPending:{$ne:true},deletedAt:{$exists:false}},{$set:{...fields,updatedAt:new Date()}},{returnDocument:'after'})
   if(!result)return reply({error:'Image not found'},404)
   const galleries=await db.collection('media_galleries').find({ids:body.id},{projection:{page:1}}).toArray()
   for(const gallery of galleries){if(validGalleryPage(gallery.page)){revalidatePath(gallery.page);revalidatePath('/ru'+gallery.page)}}
@@ -29,7 +30,7 @@ export async function PATCH(req:NextRequest){
 }
 export async function GET(){
  if(!await requireAdmin())return reply({error:'Forbidden'},403)
- try{return reply(await (await bookingDb()).collection('media_library').find({}).sort({createdAt:-1}).limit(500).toArray())}catch{return reply({error:'Unable to load media'},503)}
+ try{return reply(await (await bookingDb()).collection('media_library').find({deletedAt:{$exists:false}}).sort({createdAt:-1}).limit(500).toArray())}catch{return reply({error:'Unable to load media'},503)}
 }
 export async function POST(req:NextRequest){
  if(!await requireAdmin())return reply({error:'Forbidden'},403)
@@ -66,26 +67,28 @@ export async function DELETE(req:NextRequest){
  try{
   const {id,confirm}=await req.json()
   if(typeof id!=='string'||!/^[a-f0-9]{24}$/.test(id)||confirm!=='DELETE')return reply({error:'Invalid request'},400)
-  const db=await bookingDb(), media=db.collection('media_library')
-  const image=await media.findOne({_id:new ObjectId(id)})
-  if(!image)return reply({error:'Image not found'},404)
-  const url=new URL(String(image.url))
-  if(url.protocol!=='https:'||!url.hostname.endsWith('.public.blob.vercel-storage.com')||!/^\/media\/[0-9a-f-]+\.webp$/.test(url.pathname)||url.search||url.hash)return reply({error:'Unsupported image URL'},400)
-  await media.updateOne({_id:image._id},{$set:{deletionPending:true}})
-  const references:string[]=[]
-  const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]}).toArray()
-  for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
-  for(const collection of ['cms_drafts','published_videos']){
-   const cursor=db.collection(collection).find({})
-   for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
-  }
-  if(references.length){
-   if(!image.deletionPending)await media.updateOne({_id:image._id},{$unset:{deletionPending:''}})
-   return reply({error:'This image is still in use.',references},409)
-  }
-  try{await del(url.href,{token})}catch{return reply({error:'Storage deletion could not be confirmed. Retry this deletion; the image record has been kept.'},502)}
-  const result=await media.deleteOne({_id:image._id,deletionPending:true})
-  if(!result.deletedCount)return reply({error:'Image storage was deleted, but the library record could not be removed. Please retry.'},502)
+  const reservation=await withMediaMutation(async(db,session)=>{
+   const media=db.collection('media_library')
+   const image=await media.findOne({_id:new ObjectId(id)},{session})
+   if(!image||image.deletedAt)return {error:'Image not found',status:404}
+   const url=new URL(String(image.url))
+   if(url.protocol!=='https:'||!url.hostname.endsWith('.public.blob.vercel-storage.com')||!/^\/media\/[0-9a-f-]+\.webp$/.test(url.pathname)||url.search||url.hash)return {error:'Unsupported image URL',status:400}
+   const references:string[]=[]
+   const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]},{session}).toArray()
+   for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
+   for(const collection of ['cms_drafts','published_videos']){
+    const cursor=db.collection(collection).find({},{session})
+    for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
+   }
+   if(references.length)return {error:'This image is still in use.',status:409,references}
+   await media.updateOne({_id:image._id},{$set:{deletionPending:true}},{session})
+   return {url:url.href}
+  })
+  if('error' in reservation)return reply({error:reservation.error,references:reservation.references},reservation.status)
+  try{await del(reservation.url,{token})}catch{return reply({error:'Storage deletion could not be confirmed. Retry this deletion; the image record has been kept.'},502)}
+  const db=await bookingDb()
+  const result=await db.collection('media_library').updateOne({_id:new ObjectId(id),deletionPending:true},{$set:{deletedAt:new Date()},$unset:{deletionPending:''}})
+  if(!result.matchedCount)return reply({error:'Image storage was deleted, but the library record could not be updated. Please retry.'},502)
   return reply({success:true})
  }catch{return reply({error:'Deletion failed. No success was confirmed; refresh and retry.'},503)}
 }
