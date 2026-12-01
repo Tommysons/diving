@@ -1,3 +1,5 @@
+import { del } from '@vercel/blob'
+import { containsMediaUrl } from '@/lib/mediaReferences'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
@@ -53,4 +55,34 @@ export async function POST(req:NextRequest){
  const result=await db.collection('media_library').insertOne(row)
  return reply({...row,_id:result.insertedId},201)
  }catch{return reply({error:'Media upload failed. Check storage and database configuration.'},502)}
+}
+
+export async function DELETE(req:NextRequest){
+ if(!await requireAdmin()||req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Forbidden'},403)
+ // Preview may share its database and Blob store with production.
+ if(process.env.VERCEL_ENV!=='production'||process.env.MEDIA_DELETION_ENABLED!=='true')return reply({error:'Permanent deletion is not enabled in this environment.'},403)
+ const token=process.env.BLOB_READ_WRITE_TOKEN
+ if(!token)return reply({error:'Blob storage is not configured'},503)
+ try{
+  const {id,confirm}=await req.json()
+  if(typeof id!=='string'||!/^[a-f0-9]{24}$/.test(id)||confirm!=='DELETE')return reply({error:'Invalid request'},400)
+  const db=await bookingDb(), media=db.collection('media_library')
+  const image=await media.findOne({_id:new ObjectId(id)})
+  if(!image)return reply({error:'Image not found'},404)
+  const url=new URL(String(image.url))
+  if(url.protocol!=='https:'||!url.hostname.endsWith('.public.blob.vercel-storage.com')||!/^\/media\/[0-9a-f-]+\.webp$/.test(url.pathname)||url.search||url.hash)return reply({error:'Unsupported image URL'},400)
+  const references:string[]=[]
+  const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]}).toArray()
+  for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
+  for(const collection of ['cms_drafts','published_videos']){
+   const cursor=db.collection(collection).find({})
+   for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
+  }
+  if(references.length)return reply({error:'This image is still in use.',references},409)
+  await media.updateOne({_id:image._id},{$set:{deletionPending:true}})
+  try{await del(url.href,{token})}catch{return reply({error:'Storage deletion could not be confirmed. Retry this deletion; the image record has been kept.'},502)}
+  const result=await media.deleteOne({_id:image._id,deletionPending:true})
+  if(!result.deletedCount)return reply({error:'Image storage was deleted, but the library record could not be removed. Please retry.'},502)
+  return reply({success:true})
+ }catch{return reply({error:'Deletion failed. No success was confirmed; refresh and retry.'},503)}
 }
