@@ -71,6 +71,7 @@ export async function DELETE(req:NextRequest){
   if(!image)return reply({error:'Image not found'},404)
   const url=new URL(String(image.url))
   if(url.protocol!=='https:'||!url.hostname.endsWith('.public.blob.vercel-storage.com')||!/^\/media\/[0-9a-f-]+\.webp$/.test(url.pathname)||url.search||url.hash)return reply({error:'Unsupported image URL'},400)
+  await media.updateOne({_id:image._id},{$set:{deletionPending:true}})
   const references:string[]=[]
   const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]}).toArray()
   for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
@@ -78,8 +79,10 @@ export async function DELETE(req:NextRequest){
    const cursor=db.collection(collection).find({})
    for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
   }
-  if(references.length)return reply({error:'This image is still in use.',references},409)
-  await media.updateOne({_id:image._id},{$set:{deletionPending:true}})
+  if(references.length){
+   if(!image.deletionPending)await media.updateOne({_id:image._id},{$unset:{deletionPending:''}})
+   return reply({error:'This image is still in use.',references},409)
+  }
   try{await del(url.href,{token})}catch{return reply({error:'Storage deletion could not be confirmed. Retry this deletion; the image record has been kept.'},502)}
   const result=await media.deleteOne({_id:image._id,deletionPending:true})
   if(!result.deletedCount)return reply({error:'Image storage was deleted, but the library record could not be removed. Please retry.'},502)

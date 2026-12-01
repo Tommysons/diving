@@ -18,6 +18,7 @@ export async function POST(req:NextRequest){
  if(!validGalleryPage(page)||!Array.isArray(ids)||ids.length<1||ids.length>30||ids.some(id=>typeof id!=='string'||(!/^[a-f0-9]{24}$/.test(id)&&!originalPhotos(page).some(p=>p.id===id)))||new Set(ids).size!==ids.length||typeof coverId!=='string'||!ids.includes(coverId))return NextResponse.json({error:'Invalid gallery selection'},{status:400})
  const db=await bookingDb()
  const rows=await db.collection('media_library').find({_id:{$in:ids.filter(id=>/^[a-f0-9]{24}$/.test(id)).map(id=>new ObjectId(id))}}).toArray()
+ if(rows.some(row=>row.deletionPending))return NextResponse.json({error:'An image is being deleted. Reload the gallery before publishing.'},{status:409})
  const photos=ids.map(id=>{const original=originalPhotos(page).find(p=>p.id===id);if(original)return original;const r=rows.find(x=>String(x._id)===id);if(!r)throw Error('Missing image');const u=new URL(r.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.public.blob.vercel-storage.com'))throw Error('Invalid image');return {url:u.href,altEn:String(r.altEn),altRu:String(r.altRu)}})
  await db.collection('media_galleries').updateOne({page},{$set:{fullGallery:true,ids,photos,coverId,cover:coverId?photos[ids.indexOf(coverId)]:null,updatedAt:new Date()}},{upsert:true})
  revalidatePath(page);revalidatePath('/ru'+page);revalidatePath('/atlas');revalidatePath('/ru/atlas')

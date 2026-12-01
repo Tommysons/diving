@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ObjectId } from 'mongodb'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
+import { containsMediaUrl } from '@/lib/mediaReferences'
 
 export const dynamic = 'force-dynamic'
 const kinds = ['country','destination','dive-site','activity','dive-trip','blog','video','location']
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
     values[key] = (b[key] || '').trim()
   }
   if ([values.gallery,values.stayGallery,values.stayCover].join('\n').split('\n').filter(Boolean).some(url => !/^https:\/\/[^\s]+$/.test(url) && !/^\/(?!\/)[^\s]+$/.test(url))) return NextResponse.json({error:'Gallery images must be HTTPS URLs or local image paths'},{status:400})
+  const pending=await (await bookingDb()).collection('media_library').find({deletionPending:true},{projection:{url:1}}).toArray()
+  if(pending.some(image=>typeof image.url==='string'&&containsMediaUrl(values,image.url)))return NextResponse.json({error:'An image in this content is being deleted. Remove it before saving.'},{status:409})
   const c = await collection()
   const id = b.id
   if (id && (typeof id !== 'string' || !ObjectId.isValid(id))) return NextResponse.json({error:'Invalid ID'},{status:400})
