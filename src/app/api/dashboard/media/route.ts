@@ -10,6 +10,14 @@ import { validGalleryPage } from '@/lib/mediaGallery'
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}})
+// A test preview must fail closed if either isolated service is misconfigured.
+function blobToken(){
+ if(process.env.MEDIA_LIBRARY_TEST_MODE==='true'){
+  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='feature/media-library-management'||process.env.MONGODB_DB!=='lokawndr_media_test')return undefined
+  return process.env.MEDIA_TEST_READ_WRITE_TOKEN
+ }
+ return process.env.BLOB_READ_WRITE_TOKEN
+}
 export async function PATCH(req:NextRequest){
  if(!await requireAdmin()||req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Forbidden'},403)
  try{
@@ -35,7 +43,7 @@ export async function GET(){
 export async function POST(req:NextRequest){
  if(!await requireAdmin())return reply({error:'Forbidden'},403)
  if(req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Invalid origin'},403)
- const token=process.env.BLOB_READ_WRITE_TOKEN
+ const token=blobToken()
  if(!token)return reply({error:'Blob storage is not configured'},503)
  try{
  const form=await req.formData()
@@ -62,7 +70,7 @@ export async function DELETE(req:NextRequest){
  if(!await requireAdmin()||req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Forbidden'},403)
  // Preview may share its database and Blob store with production.
  if(process.env.VERCEL_ENV!=='production'||process.env.MEDIA_DELETION_ENABLED!=='true')return reply({error:'Permanent deletion is not enabled in this environment.'},403)
- const token=process.env.BLOB_READ_WRITE_TOKEN
+ const token=blobToken()
  if(!token)return reply({error:'Blob storage is not configured'},503)
  try{
   const {id,confirm}=await req.json()
