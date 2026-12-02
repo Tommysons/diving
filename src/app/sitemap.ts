@@ -23,8 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [...localized, ...contentPaths].map((path) => {
     const unlocalizedPath = path.startsWith('/ru') ? path.slice(3) : path
     return {
-    url: `${baseUrl}${path}`,
-    alternates: { languages: { en: `${baseUrl}${unlocalizedPath}`, ru: `${baseUrl}/ru${unlocalizedPath}` } },
+    url: `${baseUrl}${path || '/'}`,
+    alternates: { languages: { en: `${baseUrl}${unlocalizedPath || '/'}`, ru: `${baseUrl}/ru${unlocalizedPath}`, 'x-default': `${baseUrl}${unlocalizedPath || '/'}` } },
     changeFrequency: path.includes('/blog/') ? 'monthly' : 'weekly',
     priority: path === '' || path === '/ru' ? 1 : 0.7,
   }

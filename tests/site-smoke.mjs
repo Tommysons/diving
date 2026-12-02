@@ -23,9 +23,12 @@ async function main() {
   const sitemapResponse = await api.get('/sitemap.xml')
   assert.equal(sitemapResponse.status(), 200)
   const sitemap = await sitemapResponse.text()
+  assert.ok(sitemap.includes('<loc>https://lokawndr.com/</loc>'), 'canonical homepage in sitemap')
+  assert.ok(sitemap.includes('hreflang="x-default"'), 'default language alternate in sitemap')
   for (const prefix of ['', '/ru']) {
     const guidesPath = `${prefix}/destinations/maldives`
     assert.ok(sitemap.includes(`<loc>https://lokawndr.com${guidesPath}/wella-giri</loc>`), `${prefix} published guide appears in sitemap`)
+    assert.ok(sitemap.includes(`<loc>https://lokawndr.com${guidesPath}/bandidhoo-giri</loc>`), 'Bandidhoo Giri in sitemap')
     for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) {
       const path = `${guidesPath}/${slug}`
       const response = await api.get(path)
