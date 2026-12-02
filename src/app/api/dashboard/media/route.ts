@@ -1,3 +1,4 @@
+import { isAllowedDeletionUrl, mediaDeletionMode } from '@/lib/mediaDeletionPolicy'
 import { withMediaMutation } from '@/lib/mediaMutation'
 import { del } from '@vercel/blob'
 import { containsMediaUrl } from '@/lib/mediaReferences'
@@ -68,8 +69,9 @@ export async function POST(req:NextRequest){
 
 export async function DELETE(req:NextRequest){
  if(!await requireAdmin()||req.headers.get('origin')!==req.nextUrl.origin)return reply({error:'Forbidden'},403)
- // Preview may share its database and Blob store with production.
- if(process.env.VERCEL_ENV!=='production'||process.env.MEDIA_DELETION_ENABLED!=='true')return reply({error:'Permanent deletion is not enabled in this environment.'},403)
+ // Fail closed unless production explicitly enables deletion or this is the isolated test preview.
+ const deletionMode=mediaDeletionMode(process.env)
+ if(!deletionMode)return reply({error:'Permanent deletion is not enabled in this environment.'},403)
  const token=blobToken()
  if(!token)return reply({error:'Blob storage is not configured'},503)
  try{
@@ -80,7 +82,7 @@ export async function DELETE(req:NextRequest){
    const image=await media.findOne({_id:new ObjectId(id)},{session})
    if(!image||image.deletedAt)return {error:'Image not found',status:404}
    const url=new URL(String(image.url))
-   if(url.protocol!=='https:'||!url.hostname.endsWith('.public.blob.vercel-storage.com')||!/^\/media\/[0-9a-f-]+\.webp$/.test(url.pathname)||url.search||url.hash)return {error:'Unsupported image URL',status:400}
+   if(!isAllowedDeletionUrl(url,deletionMode,process.env))return {error:'Unsupported image URL',status:400}
    const references:string[]=[]
    const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]},{session}).toArray()
    for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
