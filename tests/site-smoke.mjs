@@ -12,7 +12,7 @@ async function main() {
   assert.equal((await created.json()).status, 'pending')
   const mongo = new MongoClient('mongodb://127.0.0.1:27017')
   await mongo.connect()
-  const collection = mongo.db('scuba_booking').collection('scuba_bookings')
+  const collection = mongo.db('lokawndr_ci_test').collection('scuba_bookings')
   const saved = await collection.findOne({ email: booking.email, activity: { $exists: false }, course: booking.activity })
   assert.ok(saved, 'pending booking stored in isolated database')
   await collection.updateOne({ _id: saved._id }, { $set: { status: 'approved' } })

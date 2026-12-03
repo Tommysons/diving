@@ -18,7 +18,7 @@ jobs:
           - 27017:27017
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017
-      MONGODB_DB: scuba_booking
+      MONGODB_DB: lokawndr_ci_test
       RESEND_API_KEY: re_isolated_test
       ADMIN_EMAIL: admin@example.invalid
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jb20k

@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const client = await clientPromise
-    const db = client.db('scuba_booking')
+    const db = client.db(process.env.MONGODB_DB || 'scuba_booking')
 
     const query: { date: string; status?: string; $or?: Array<{ course: string } | { site: string }> } = { date }
     if (activity) query.$or = [{ course: activity }, { site: activity }]
