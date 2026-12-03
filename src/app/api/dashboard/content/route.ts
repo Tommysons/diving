@@ -1,6 +1,8 @@
+import { withMediaMutation } from '@/lib/mediaMutation'
 import { NextRequest, NextResponse } from 'next/server'
 import { ObjectId } from 'mongodb'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
+import { containsMediaUrl } from '@/lib/mediaReferences'
 
 export const dynamic = 'force-dynamic'
 const kinds = ['country','destination','dive-site','activity','dive-trip','blog','video','location']
@@ -21,17 +23,25 @@ export async function POST(req: NextRequest) {
     values[key] = (b[key] || '').trim()
   }
   if ([values.gallery,values.stayGallery,values.stayCover].join('\n').split('\n').filter(Boolean).some(url => !/^https:\/\/[^\s]+$/.test(url) && !/^\/(?!\/)[^\s]+$/.test(url))) return NextResponse.json({error:'Gallery images must be HTTPS URLs or local image paths'},{status:400})
-  const c = await collection()
-  const id = b.id
-  if (id && (typeof id !== 'string' || !ObjectId.isValid(id))) return NextResponse.json({error:'Invalid ID'},{status:400})
-  const existing = await c.findOne({kind:b.kind,slug:values.slug,...(id?{_id:{$ne:new ObjectId(id)}}:{})})
-  if(existing) return NextResponse.json({error:'Slug already exists for this type'},{status:409})
-  const doc = {...values,kind:b.kind,status:'draft',updatedAt:new Date()}
-  if(id) {
-    const r = await c.updateOne({_id:new ObjectId(id)},{$set:doc})
-    if(!r.matchedCount) return NextResponse.json({error:'Draft not found'},{status:404})
-  } else await c.insertOne({...doc,createdAt:new Date()})
-  return NextResponse.json({success:true})
+  const id=b.id
+  if(id&&(typeof id!=='string'||!ObjectId.isValid(id)))return NextResponse.json({error:'Invalid ID'},{status:400})
+  try{
+   const result=await withMediaMutation(async(db,session)=>{
+    const unavailable=await db.collection('media_library').find({$or:[{deletionPending:true},{deletedAt:{$exists:true}}]},{projection:{url:1},session}).toArray()
+    if(unavailable.some(image=>typeof image.url==='string'&&containsMediaUrl(values,image.url)))return 'unavailable'
+    const c=db.collection('cms_drafts')
+    const existing=await c.findOne({kind:b.kind,slug:values.slug,...(id?{_id:{$ne:new ObjectId(id)}}:{})},{session})
+    if(existing)return 'duplicate'
+    const doc={...values,kind:b.kind,status:'draft',updatedAt:new Date()}
+    if(id){const r=await c.updateOne({_id:new ObjectId(id)},{$set:doc},{session});if(!r.matchedCount)return 'missing'}
+    else await c.insertOne({...doc,createdAt:new Date()},{session})
+    return 'ok'
+   })
+   if(result==='unavailable')return NextResponse.json({error:'An image in this content has been deleted or is being deleted.'},{status:409})
+   if(result==='duplicate')return NextResponse.json({error:'Slug already exists for this type'},{status:409})
+   if(result==='missing')return NextResponse.json({error:'Draft not found'},{status:404})
+   return NextResponse.json({success:true})
+  }catch{return NextResponse.json({error:'Unable to save content. Please retry.'},{status:503})}
 }
 export async function DELETE(req: NextRequest) {
   if (!await requireAdmin()) return NextResponse.json({error:'Forbidden'},{status:403})

@@ -10,10 +10,12 @@
   "dependencies": {
     "@clerk/nextjs": "^6.39.8",
     "@vercel/analytics": "^1.6.1",
+    "@vercel/blob": "^2.9.0",
     "@vercel/speed-insights": "^1.2.0",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.1",
     "framer-motion": "^12.23.12",
+    "gsap": "^3.14.2",
     "lucide-react": "^0.542.0",
     "mongodb": "^6.18.0",
     "next": "^16.4.5",
@@ -21,21 +23,25 @@
     "react-dom": "^19.3.1",
     "react-icons": "^5.5.0",
     "resend": "^6.0.1",
-    "zod": "^4.0.17",
-    "gsap": "^3.14.2",
-    "three": "^0.181.0"
+    "three": "^0.181.0",
+    "zod": "^4.0.17"
   },
   "devDependencies": {
     "@types/node": "24.0.15",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.181.0",
     "autoprefixer": "^10.4.21",
     "baseline-browser-mapping": "^2.9.19",
     "eslint": "^9.31.0",
     "eslint-config-next": "^16.4.5",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.4.0",
-    "@types/three": "^0.181.0"
+    "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    }
   }
 }

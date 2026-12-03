@@ -1,5 +1,6 @@
 import 'server-only'
 import { bookingDb } from '@/lib/adminBookings'
+import { ObjectId } from 'mongodb'
 import { publishedDiveSites } from '@/lib/data/diveSites'
 import { publishedMaldivesGuideSites } from '@/lib/data/maldivesGuides'
 export type GalleryPhoto={url:string;altEn:string;altRu:string}
@@ -12,8 +13,15 @@ export function validGalleryPage(page:unknown):page is string{return typeof page
 export function originalPhotos(page:string){const target=galleryTargets.find(t=>t.page===page);return (target?.urls||[]).map((url,i)=>({id:page.endsWith('/bandidhoo-giri')?'original-'+['cover','gallery-1','gallery-2','gallery-3','gallery-4'][i]:'original-'+i,url,altEn:target?.name+' underwater photograph',altRu:'Подводная фотография '+target?.name}))}
 export async function readGallery(page:string){
  const originals=originalPhotos(page)
- const row=await (await bookingDb()).collection('media_galleries').findOne({page})
+ const db=await bookingDb()
+ const row=await db.collection('media_galleries').findOne({page})
  const ids=(row?.ids||[]) as string[],photos=(row?.photos||[]) as GalleryPhoto[]
- if(row?.fullGallery===true)return {ids,photos,coverId:String(row.coverId||''),cover:(row.cover||null) as GalleryPhoto|null,originalPhotos:originals,published:true}
- return {ids:[...originals.map(p=>p.id),...ids],photos:[...originals,...photos],coverId:String(row?.coverId||originals[0]?.id||''),cover:(row?.cover||originals[0]||null) as GalleryPhoto|null,originalPhotos:originals,published:!!row}
+ const objectIds=ids.filter(id=>/^[a-f0-9]{24}$/.test(id)).map(id=>new ObjectId(id))
+ const media=objectIds.length?await db.collection('media_library').find({_id:{$in:objectIds}}).toArray():[]
+ const resolved=photos.map((photo,i)=>{const item=media.find(m=>String(m._id)===ids[i]);return item?{url:photo.url,altEn:String(item.altEn||photo.altEn),altRu:String(item.altRu||photo.altRu)}:photo})
+ if(row?.fullGallery===true){const coverId=String(row.coverId||'');return {ids,photos:resolved,coverId,cover:resolved[ids.indexOf(coverId)]||(row.cover||null) as GalleryPhoto|null,originalPhotos:originals,published:true}}
+ const coverId=String(row?.coverId||originals[0]?.id||'')
+ const combined=[...originals,...resolved]
+ const combinedIds=[...originals.map(p=>p.id),...ids]
+ return {ids:combinedIds,photos:combined,coverId,cover:combined[combinedIds.indexOf(coverId)]||(row?.cover||originals[0]||null) as GalleryPhoto|null,originalPhotos:originals,published:!!row}
 }
