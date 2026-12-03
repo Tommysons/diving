@@ -36,7 +36,10 @@ export default async function KohTaoDiveGuide({site,locale}:{site:DiveSite;local
    ru:[['Можно ли заплывать внутрь затонувшего Sattakut?','Проникновение внутрь затонувшего судна требует специальной подготовки, оборудования и плана погружения. Осматривать судно снаружи можно без входа в закрытые пространства.'],['Как спланировать погружение?','Уточните глубину, течение и видимость у местного дайв-центра и выберите профиль в пределах вашей подготовки и опыта.']]
   }
  }
- const faq=questions[site.slug]?.[locale]?.map(([question,answer])=>({question,answer}))
+ const fallback: [string,string][] = ru
+  ? [[`Какие условия на ${site.name}?`,`Глубина: ${site.depth}; течение: ${site.current}; видимость: ${site.visibility}. Уточняйте актуальные условия у местного дайв-центра.`],[`Каких морских обитателей можно увидеть на ${site.name}?`,site.thingsToSee?.length ? `${site.thingsToSee.join(', ')}. Встречи не гарантированы.` : 'Уточните у местного дайв-центра, каких морских обитателей можно встретить.']]
+  : [[`What are the conditions at ${site.name}?`,`Listed depth: ${site.depth}; current: ${site.current}; visibility: ${site.visibility}. Confirm current conditions with a local dive centre.`],[`What marine life might I see at ${site.name}?`,site.thingsToSee?.length ? `${site.thingsToSee.join(', ')}. Sightings are not guaranteed.` : 'Ask a local dive centre what marine life may be seen.']]
+ const faq=(questions[site.slug]?.[locale] ?? fallback).map(([question,answer])=>({question,answer}))
  const published=await readGallery('/divesites/'+site.slug).then(g=>g.published?g:null).catch(()=>null)
  const guide:DiveGuide={
   faqs:faq,

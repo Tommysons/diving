@@ -17,6 +17,18 @@ export default async function MaldivesDiveGuide({site,locale}:{site:Site;locale:
  const published=await readGallery('/destinations/maldives/'+site.slug).then(g=>g.published?g:null).catch(()=>null)
  const questions: Record<string, {en:[string,string][],ru:[string,string][]}> = {
   'udhdhoo-reef': {en:[['What are the conditions at Udhdhoo Reef?','Charted seabed depth is 3–35 m, current low to moderate and visibility 10–15+ m. Confirm conditions locally.'],['What marine life might I see?','Fusiliers, reef fish, moray eels, lobsters and occasional whitetip reef sharks. Sightings are never guaranteed.']],ru:[['Какие условия на Udhdhoo Reef?','Глубина дна 3–35 м, течение слабое или умеренное, видимость 10–15+ м. Уточняйте условия перед погружением.'],['Каких морских обитателей можно увидеть?','Фузилёры, рифовые рыбы, мурены, лобстеры и иногда белопёрые рифовые акулы. Встречи не гарантированы.']]},
+  'napoleon-reef': {
+   en:[['What is the dive like at Napoleon Reef?','Follow a long reef wall with coral formations and overhangs, starting at around 3 m and dropping to 30–35 m. Fusiliers, turtles and Napoleon wrasse may be seen; sightings are not guaranteed.'],['What should I know about conditions and the harbour?','Visibility is reported at 7–10+ m and current can be slow to strong. Boat traffic near the harbour makes shallow water hazardous; plan the route and ascent with a local guide and avoid surfacing in the boat channel.']],
+   ru:[['Как проходит погружение на Napoleon Reef?','Маршрут проходит вдоль протяжённой стенки с кораллами и навесами: риф начинается примерно с 3 м и уходит до 30–35 м. Здесь можно встретить фузилёров, черепах и рыбу-наполеона; встречи не гарантированы.'],['Что нужно знать об условиях и гавани?','Видимость составляет 7–10+ м, течение бывает от слабого до сильного. Из-за движения лодок мелководье у гавани опасно: согласуйте маршрут и всплытие с местным гидом и не всплывайте в судоходном канале.']]
+  },
+  'kermit-corner': {
+   en:[['What are the conditions at Kermit Corner?','The maximum depth is around 25 m and visibility is 10 m or more. Currents can flow in either direction and become stronger around the corner. The boat ride from Vilu Reef is about 35 minutes; confirm conditions locally.'],['What might I see during the dive?','The sloping reef has coral blocks and attracts feeding predators. Look for fusiliers, turtles, reef sharks, eagle rays and moray eels; sightings are not guaranteed.']],
+   ru:[['Какие условия на Kermit Corner?','Максимальная глубина около 25 м, видимость — 10 м и более. Течение может идти в обоих направлениях и усиливаться у мыса. Путь на лодке от Vilu Reef занимает около 35 минут; уточняйте условия на месте.'],['Кого можно встретить во время погружения?','На рифовом склоне есть коралловые блоки, а хищники приходят сюда кормиться. Можно встретить фузилёров, черепах, рифовых акул, орляковых скатов и мурен; встречи не гарантированы.']]
+  },
+  'velavaru-kandu': {
+   en:[['What is the dive like at Velavaru Kandu?','The dive follows a reef wall with small overhangs on a drift. Listed depths are 2–30 m; the boat trip from Vilu Reef takes approximately 7–10 minutes.'],['Is Velavaru Kandu suitable for beginners?','It can be enjoyable for newer divers when conditions are suitable and a local instructor or guide approves the plan. Currents can be moderate to strong and visibility is 10 m or more; check conditions before diving. Batfish, fusiliers and turtles may be seen, but sightings are not guaranteed.']],
+   ru:[['Как проходит погружение на Velavaru Kandu?','Это дрифт-погружение вдоль рифовой стенки с небольшими навесами. Указанная глубина — 2–30 м, путь на лодке от Vilu Reef занимает примерно 7–10 минут.'],['Подходит ли Velavaru Kandu новичкам?','Сайт может понравиться начинающим при подходящих условиях и после согласования плана с местным инструктором или гидом. Течение бывает от умеренного до сильного, видимость — 10 м и более; проверяйте условия перед погружением. Можно встретить платаксов, фузилёров и черепах, но встречи не гарантированы.']]
+  },
   'bandidhoo-giri': {
    en:[['What is the depth at Bandidhoo Giri?','The pinnacle rises from about 35 m to 2 m below the surface. Dive within your certification and experience.'],['What conditions should I expect?','Visibility is around 10 m or more, currents range from slow to strong, and the boat ride takes about 30 minutes. Confirm conditions locally.']],
    ru:[['Какая глубина на Bandidhoo Giri?','Вершина поднимается с глубины около 35 м до 2 м от поверхности. Учитывайте уровень подготовки.'],['Какие условия на дайв-сайте?','Видимость около 10 м и более, течение от слабого до сильного, путь на лодке около 30 минут. Уточняйте условия на месте.']]
@@ -34,7 +46,11 @@ export default async function MaldivesDiveGuide({site,locale}:{site:Site;locale:
    ru:[['Какой рельеф у Yuki Reef?','Здесь есть рифовая стена, склоны и навесы. Указанная максимальная глубина составляет примерно 30–35 м.'],['Каких морских обитателей можно увидеть?','В гиде упоминаются лобстеры, рифовые рыбы и стаи фузилёров, иногда черепахи и рифовые акулы. Встречи не гарантированы.']]
   }
  }
- const faq=questions[site.slug]?.[locale]?.map(([question,answer])=>({question,answer}))
+ const fallback: {en:[string,string][],ru:[string,string][]} = {
+  en:[[`What should I know before diving ${site.name}?`,`The listed site depth is ${site.depth}. Confirm the current, visibility and a suitable dive plan with a local dive centre.`],[`What is ${site.name} like?`,site.en]],
+  ru:[[`Что нужно знать перед погружением на ${site.name}?`,`Указанная глубина — ${site.depth}. Уточните течение, видимость и подходящий план погружения в местном дайв-центре.`],[`Что представляет собой ${site.name}?`,site.ru]]
+ }
+ const faq=(questions[site.slug] ?? fallback)[locale].map(([question,answer])=>({question,answer}))
  const guide:DiveGuide={
   faqs:faq,
   video: site.slug === 'azmee-corner' ? { href: 'https://www.youtube.com/watch?v=v5j3utsgwOo', title: 'Snorkeling in the Azmee Corner' } : undefined,
