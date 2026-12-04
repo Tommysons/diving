@@ -26,7 +26,10 @@ async function main() {
   for (const prefix of ['', '/ru']) {
     const guidesPath = `${prefix}/destinations/maldives`
     assert.ok(sitemap.includes(`<loc>https://lokawndr.com${guidesPath}/wella-giri</loc>`), `${prefix} published guide appears in sitemap`)
-    for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) {
+    const azmeePath = `${guidesPath}/azmee-corner`
+    assert.equal((await api.get(azmeePath)).status(), 200, `${azmeePath} is published`)
+    assert.ok(sitemap.includes(`<loc>https://lokawndr.com${azmeePath}</loc>`), `${azmeePath} appears in sitemap`)
+    for (const slug of ['velavaru-thila', 'bodu-thila']) {
       const path = `${guidesPath}/${slug}`
       const response = await api.get(path)
       assert.equal(response.status(), 404, `${path} draft returns 404`)
@@ -38,12 +41,38 @@ async function main() {
   const contact = await api.post('/api/contact', { data: { name: 'Test Visitor', email: 'visitor@example.invalid', subject: 'CI test', message: 'This is an isolated test message.' } })
   assert.equal(contact.status(), 200, `contact status: ${await contact.text()}`)
   assert.equal((await contact.json()).confirmationSent, true)
+  const diveEnquiry = await api.post('/api/contact', { data: { kind: 'diving-enquiry', name: 'Enquiry Test', email: 'enquiry@example.invalid', subject: 'Diving enquiry: Maldives', message: 'Destination: Maldives\nDivers: 1', language: 'ru' } })
+  assert.equal(diveEnquiry.status(), 200, 'diving enquiry delivered')
+  assert.equal((await diveEnquiry.json()).enquirySaved, true, 'diving enquiry saved to isolated database')
+  const enquiry = await mongo.db('lokawndr_ci_test').collection('diving_enquiries').findOne({ email: 'enquiry@example.invalid' })
+  assert.equal(enquiry?.language, 'ru')
   const failedContact = await api.post('/api/contact', { data: { name: 'Test Visitor', email: 'visitor@example.invalid', subject: 'CI simulated mail failure', message: 'This is an isolated test message.' } })
   assert.equal(failedContact.status(), 502, 'contact reports simulated mail failure')
   await mongo.close()
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
   for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     const page = await browser.newPage({ viewport: size })
+    for (const [prefix, language] of [['', 'en'], ['/ru', 'ru']]) {
+      let enquiryPayload
+      await page.route('**/api/contact', async route => {
+        enquiryPayload = route.request().postDataJSON()
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, confirmationSent: true }) })
+      })
+      const enquiryPage = await page.goto(base + prefix + '/plan-diving?destination=maldives', { waitUntil: 'domcontentloaded' })
+      assert.equal(enquiryPage.status(), 200, `${size.width} ${prefix} enquiry page`)
+      assert.equal(await page.locator('[name=destination]').inputValue(), 'Maldives')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 2, 'enquiry page fits viewport')
+      await page.locator('[name=name]').fill('Test Visitor')
+      await page.locator('[name=email]').fill('visitor@example.invalid')
+      await page.locator('[name=experience]').selectOption('Certified diver')
+      await page.locator('[name=interest]').selectOption('Fun dives')
+      await page.locator('[name=message]').fill('Testing a diving enquiry')
+      await page.locator('button[type=submit]').click()
+      await page.locator('[role=status]').waitFor()
+      assert.equal(enquiryPayload.language, language)
+      assert.match(enquiryPayload.message, /Destination: Maldives/)
+      await page.unroute('**/api/contact')
+    }
     const paths = ['/', '/ru', '/activities', '/ru/activities', '/destinations', '/ru/destinations', '/destinations/thailand', '/ru/destinations/thailand', '/destinations/maldives', '/ru/destinations/maldives', '/destinations/maldives/wella-giri', '/ru/destinations/maldives/wella-giri', '/scubadivingcourses', '/ru/scubadivingcourses', '/snorkeling', '/ru/snorkeling', '/blog', '/ru/blog', '/contact', '/ru/contact']
     for (const path of paths) {
       const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' })
@@ -54,7 +83,7 @@ async function main() {
     }
     const divePaths = [
       ...['chumphon-pinnacle', 'southwest-pinnacle', 'white-rock', 'twins', 'sattakut-shipwreck', '313-shipwreck'].map(slug => '/divesites/' + slug),
-      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef'].map(slug => '/destinations/maldives/' + slug),
+      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef', 'azmee-corner'].map(slug => '/destinations/maldives/' + slug),
     ]
     for (const prefix of ['', '/ru']) for (const path of divePaths) {
       const response = await page.goto(base + prefix + path, { waitUntil: 'domcontentloaded' })
@@ -69,7 +98,7 @@ async function main() {
       assert.equal(await page.locator('#dive-conditions').count(), 1, `${size.width} ${prefix}${path} conditions target`)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(overflow <= 2, `${size.width} ${prefix}${path} horizontal overflow: ${overflow}`)
-      for (const draft of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.equal(await page.locator(`a[href$=\"/${draft}\"]`).count(), 0, `${prefix}${path} must not link to ${draft}`)
+      for (const draft of ['velavaru-thila', 'bodu-thila']) assert.equal(await page.locator(`a[href$=\"/${draft}\"]`).count(), 0, `${prefix}${path} must not link to ${draft}`)
     }
     await page.goto(base + '/ru/scubadivingcourses')
     const open = page.getByRole('button', { name: /записаться|забронировать/i }).first()

@@ -41,14 +41,14 @@ export default function Navbar() {
       </div>
       <div className='hidden shrink-0 items-center gap-3 md:flex'>
         <Link href={localePath('en')} className={!ru?'font-bold':'text-slate-300'}>EN</Link><span className='text-white/40'>|</span><Link href={localePath('ru')} className={ru?'font-bold':'text-slate-300'}>RU</Link>
-        <Link href={base+'/contact'} className='ml-2 rounded-xl bg-cyan-100 px-4 py-2.5 text-sm font-bold text-[#062536] transition hover:bg-white'>{ru?'Связаться':'Plan Your Experience'}</Link>
+        <Link href={base+'/plan-diving'} className='ml-2 rounded-xl bg-cyan-100 px-4 py-2.5 text-sm font-bold text-[#062536] transition hover:bg-white'>{ru?'Спланировать дайвинг':'Plan Your Diving'}</Link>
       </div>
       <button className='rounded-xl border border-white/20 p-2.5 xl:hidden' aria-label={open?(ru?'Закрыть меню':'Close menu'):(ru?'Открыть меню':'Open menu')} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
     </div>
     {open&&<div className='absolute left-0 right-0 top-full max-h-[80vh] overflow-auto border-t border-white/15 bg-[#03283b] px-6 py-5 shadow-2xl xl:hidden'>
       <Link onClick={()=>setOpen(false)} href={base||'/'} aria-current={pathname===(base||'/') ? 'page' : undefined} className='block min-h-11 py-3 font-semibold'>{ru?'Главная':'Home'}</Link>
       {items.map(item=><div key={item.label}><Link onClick={()=>setOpen(false)} href={item.href} aria-current={pathname===item.href ? 'page' : undefined} className='block min-h-11 py-2 font-semibold'>{item.label}</Link>{item.children?.map(child=><div key={child.href}><Link onClick={()=>setOpen(false)} href={child.href} className='block min-h-11 py-2 pl-5 text-sm text-cyan-100'>{child.label}</Link>{'nested' in child && child.nested&&<div className='pl-5'><Link onClick={()=>setOpen(false)} href={base+'/scubadivingcourses'} className='block min-h-11 py-2 pl-5 text-sm text-white'>{ru?'Курсы дайвинга':'Diving Courses'}</Link><Link onClick={()=>setOpen(false)} href={base+'/dive-trips'} className='block min-h-11 py-2 pl-5 text-sm text-white'>{ru?'Дайвинг-туры':'Dive Trips'}</Link></div>}</div>)}</div>)}
-      <div className='mt-4 flex gap-5 border-t border-white/15 pt-4'><Link href={localePath('en')} onClick={()=>setOpen(false)}>EN</Link><Link href={localePath('ru')} onClick={()=>setOpen(false)}>RU</Link><Link href={base+'/contact'} onClick={()=>setOpen(false)}>{ru?'Связаться':'Contact'}</Link></div>
+      <div className='mt-4 flex gap-5 border-t border-white/15 pt-4'><Link href={localePath('en')} onClick={()=>setOpen(false)}>EN</Link><Link href={localePath('ru')} onClick={()=>setOpen(false)}>RU</Link><Link href={base+'/plan-diving'} onClick={()=>setOpen(false)}>{ru?'Спланировать дайвинг':'Plan diving'}</Link></div>
     </div>}
   </nav>
 }
