@@ -26,6 +26,9 @@ export async function POST(req: Request) {
     const { name, email, subject, message } = validation.data
     const ru = body.language === 'ru'
     const isDiveEnquiry = body.kind === 'diving-enquiry'
+    if (isDiveEnquiry && process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'feature/diving-enquiry-upgrades' && process.env.MONGODB_DB !== 'lokawndr_enquiry_preview') {
+      return NextResponse.json({ error: 'The isolated enquiry test database is not configured' }, { status: 503 })
+    }
     if (isDiveEnquiry && (name.length > 200 || email.length > 254 || subject.length > 200 || message.length > 5000)) {
       return NextResponse.json({ error: 'Enquiry is too long' }, { status: 400 })
     }
