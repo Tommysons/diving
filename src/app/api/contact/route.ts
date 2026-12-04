@@ -25,6 +25,10 @@ export async function POST(req: Request) {
 
     const { name, email, subject, message } = validation.data
     const ru = body.language === 'ru'
+    const isDiveEnquiry = body.kind === 'diving-enquiry'
+    if (isDiveEnquiry && (name.length > 200 || email.length > 254 || subject.length > 200 || message.length > 5000)) {
+      return NextResponse.json({ error: 'Enquiry is too long' }, { status: 400 })
+    }
     const timeSent = new Date().toISOString()
     if (!process.env.RESEND_API_KEY || !process.env.ADMIN_EMAIL) {
       return NextResponse.json({ error: 'Email service is not configured' }, { status: 503 })
@@ -61,6 +65,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unable to deliver enquiry' }, { status: 502 })
     }
 
+    // Email remains the primary delivery channel. Never report a delivery failure
+    // after it succeeds, since retrying would send the same enquiry twice.
+    let enquirySaved = false
+    if (isDiveEnquiry) {
+      try {
+        const { bookingDb } = await import('@/lib/adminBookings')
+        await (await bookingDb()).collection('diving_enquiries').insertOne({
+          name, email, subject, message, language: ru ? 'ru' : 'en', createdAt: new Date(),
+        })
+        enquirySaved = true
+      } catch (error) { console.error('Unable to save diving enquiry in dashboard', error) }
+    }
+
     // 2️⃣ Send confirmation email to user (English + Russian)
     const confirmationResult = await resend.emails.send({
       from: 'Loka Wonder <contact@lokawndr.com>',
@@ -72,7 +89,7 @@ export async function POST(req: Request) {
     if (confirmationResult.error) {
       console.error('Customer acknowledgement failed:', confirmationResult.error)
     }
-    return NextResponse.json({ success: true, confirmationSent: !confirmationResult.error })
+    return NextResponse.json({ success: true, confirmationSent: !confirmationResult.error, ...(isDiveEnquiry ? { enquirySaved } : {}) })
   } catch (error) {
     console.error('Error sending email:', error)
     return NextResponse.json({ error: 'Failed to send email' }, { status: 500 })

@@ -30,7 +30,7 @@ export default function DiveEnquiryForm({ locale, initialDestination }: { locale
     try {
       const response = await fetch('/api/contact', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: get('name'), email: get('email'), subject: 'Diving enquiry: ' + destination, message, language: locale }),
+        body: JSON.stringify({ name: get('name'), email: get('email'), subject: 'Diving enquiry: ' + destination, message, language: locale, kind: 'diving-enquiry' }),
       })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error()
