@@ -26,7 +26,10 @@ async function main() {
   for (const prefix of ['', '/ru']) {
     const guidesPath = `${prefix}/destinations/maldives`
     assert.ok(sitemap.includes(`<loc>https://lokawndr.com${guidesPath}/wella-giri</loc>`), `${prefix} published guide appears in sitemap`)
-    for (const slug of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) {
+    const azmeePath = `${guidesPath}/azmee-corner`
+    assert.equal((await api.get(azmeePath)).status(), 200, `${azmeePath} is published`)
+    assert.ok(sitemap.includes(`<loc>https://lokawndr.com${azmeePath}</loc>`), `${azmeePath} appears in sitemap`)
+    for (const slug of ['velavaru-thila', 'bodu-thila']) {
       const path = `${guidesPath}/${slug}`
       const response = await api.get(path)
       assert.equal(response.status(), 404, `${path} draft returns 404`)
@@ -80,7 +83,7 @@ async function main() {
     }
     const divePaths = [
       ...['chumphon-pinnacle', 'southwest-pinnacle', 'white-rock', 'twins', 'sattakut-shipwreck', '313-shipwreck'].map(slug => '/divesites/' + slug),
-      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef'].map(slug => '/destinations/maldives/' + slug),
+      ...['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef', 'azmee-corner'].map(slug => '/destinations/maldives/' + slug),
     ]
     for (const prefix of ['', '/ru']) for (const path of divePaths) {
       const response = await page.goto(base + prefix + path, { waitUntil: 'domcontentloaded' })
@@ -95,7 +98,7 @@ async function main() {
       assert.equal(await page.locator('#dive-conditions').count(), 1, `${size.width} ${prefix}${path} conditions target`)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(overflow <= 2, `${size.width} ${prefix}${path} horizontal overflow: ${overflow}`)
-      for (const draft of ['velavaru-thila', 'bodu-thila', 'azmee-corner']) assert.equal(await page.locator(`a[href$=\"/${draft}\"]`).count(), 0, `${prefix}${path} must not link to ${draft}`)
+      for (const draft of ['velavaru-thila', 'bodu-thila']) assert.equal(await page.locator(`a[href$=\"/${draft}\"]`).count(), 0, `${prefix}${path} must not link to ${draft}`)
     }
     await page.goto(base + '/ru/scubadivingcourses')
     const open = page.getByRole('button', { name: /записаться|забронировать/i }).first()
