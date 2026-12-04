@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const localized = staticPaths.flatMap((path) => [path, `/ru${path}`])
   const contentPaths = [
     ...libraryVideos.flatMap(v=>['/videos/'+v.slug,'/ru/videos/'+v.slug]),
-    ...['yuki-reef', 'wella-giri', 'lhohi-caves', 'bandidhoo-giri', 'napoleon-reef', 'kermit-corner', 'velavaru-kandu'].flatMap((slug) => [`/destinations/maldives/${slug}`, `/ru/destinations/maldives/${slug}`]),
+    ...['yuki-reef', 'wella-giri', 'lhohi-caves', 'bandidhoo-giri', 'napoleon-reef', 'kermit-corner', 'velavaru-kandu', 'azmee-corner'].flatMap((slug) => [`/destinations/maldives/${slug}`, `/ru/destinations/maldives/${slug}`]),
     ...publishedDiveSites.flatMap((site) => [`/divesites/${site.slug}`, `/ru/divesites/${site.slug}`]),
     ...[...scubaCourses, ...specialtyCourses].flatMap((course) => [`/scubadivingcourses/${course.slug}`, `/ru/scubadivingcourses/${course.slug}`]),
     ...blogPosts.flatMap((post) => [`/blog/${post.slug}`, `/ru/blog/${post.slug}`]),

@@ -14,7 +14,7 @@ export const maldivesGuideSites = [
 
 // Guides without their own photographs remain drafts until ready to publish.
 export const publishedMaldivesGuideSites = maldivesGuideSites.filter(site =>
-  ['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef', 'bandidhoo-giri', 'napoleon-reef', 'kermit-corner', 'velavaru-kandu'].includes(site.slug),
+  ['udhdhoo-reef', 'wella-giri', 'lhohi-caves', 'yuki-reef', 'bandidhoo-giri', 'napoleon-reef', 'kermit-corner', 'velavaru-kandu', 'azmee-corner'].includes(site.slug),
 )
 
 export function maldivesGuideNeighbors(slug:string, locale:'en'|'ru') {
