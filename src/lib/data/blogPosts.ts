@@ -23,6 +23,93 @@ export interface BlogPost {
 // Example blog post data
 export const blogPosts: BlogPost[] = [
   {
+  "title": "Why Certified Divers Should Try Channel Diving in the Maldives",
+  "slug": "why-try-channel-diving-maldives",
+  "excerpt": "From reef sharks at Kandooma Thila to eagle rays and dolphins in Dhaalu Atoll, these are the channel dives I will never forget.",
+  "image": "/images/dive-sites/kermit-corner/cover.webp",
+  "date": "2026-12-04",
+  "tags": [
+    "Maldives",
+    "channel diving",
+    "drift diving"
+  ],
+  "content": [
+    {
+      "type": "paragraph",
+      "value": "I’m now in my third year of working in the Maldives, and I’ve been lucky enough to dive in North Malé, South Malé and, most recently, Dhaalu Atoll. Along the way, I’ve explored several channel dive sites. If you’re a certified diver wondering whether to try one, I’d like to share why some of these dives have stayed with me."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "value": "What Is a Channel Dive?"
+    },
+    {
+      "type": "paragraph",
+      "value": "A channel dive takes you to a passage between reefs or atolls where water moves through. Many channel dives involve drifting with the current, although the conditions and the way the dive is planned vary from site to site and from day to day."
+    },
+    {
+      "type": "paragraph",
+      "value": "Pay close attention to your guide’s briefing and stay with your group. Some sites require more experience, a particular certification or additional training. Depending on the dive centre and conditions, specialised equipment such as a reef hook or diver propulsion vehicle (DPV) may be used. Neither is a substitute for training, good buoyancy or a suitable dive plan; ask your operator what is appropriate, and follow local rules and reef-protection practices."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "value": "Kandooma Thila: A Reef Full of Sharks"
+    },
+    {
+      "type": "paragraph",
+      "value": "My second contract in the Maldives was about four years ago, in South Malé Atoll. One of the most memorable places I dived there was Kandooma Thila, a well-known site in the channel."
+    },
+    {
+      "type": "paragraph",
+      "value": "The reef itself isn’t large. Its top starts at around 15–18 metres and drops deeper. Sometimes the current can be very strong, and you could pass the reef in only a few minutes. Depending on the plan, a dive centre may use equipment such as a reef hook or scooter; the decision belongs to the local operator and depends on conditions, training and applicable rules."
+    },
+    {
+      "type": "paragraph",
+      "value": "So why go? On my dives there, I saw what I remember as 20 or even more than 30 blacktip reef sharks, along with schools of fish, eagle rays and other marine life. Being there and seeing it for yourself is the kind of experience that can stay in your memory for a very long time. Wildlife sightings, of course, are never guaranteed."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "value": "Kermit Corner: Four Eagle Rays in One Place"
+    },
+    {
+      "type": "paragraph",
+      "value": "Now that I’m in Dhaalu Atoll, I’ve LokaWndred Kermit Corner and Velavaru Tongue. These sites have long reefs, so when the conditions and dive plan allow, you can move along with the current and enjoy the marine life along the way."
+    },
+    {
+      "type": "paragraph",
+      "value": "At Kermit Corner, I once saw four eagle rays in one spot. Moments like that are one of the reasons I enjoy channel dives so much: you never know exactly what you might encounter."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "value": "Velavaru Tongue: An Unexpected Dolphin Encounter"
+    },
+    {
+      "type": "paragraph",
+      "value": "At Velavaru Tongue, we encountered a huge school of dolphins. They didn’t swim away, and after the dive we had the chance to snorkel with them. It was the first time in my life I had experienced anything like it, and I won’t forget it."
+    },
+    {
+      "type": "paragraph",
+      "value": "Wild animals choose whether to stay or leave. Give them space, don’t chase or touch them, and follow your guide’s instructions and local wildlife rules."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "value": "Is a Channel Dive Right for You?"
+    },
+    {
+      "type": "paragraph",
+      "value": "If you’re unsure, talk to your dive centre before booking. Ask about the expected current, depth, entry and exit, required certification and experience, and any equipment or training the site requires. Conditions can change, so listen to the briefing on the day and be comfortable deciding not to dive if the plan is beyond your experience."
+    },
+    {
+      "type": "paragraph",
+      "value": "For me, channel diving is about the feeling of moving with the ocean and discovering what lives there. Choose the right dive for your experience, and it could become one of the adventures you remember long after you leave the Maldives."
+    }
+  ]
+},
+  {
   "title": "Diving in Dhaalu Atoll",
   "slug": "diving-in-dhaalu-atoll",
   "excerpt": "Explore Lhohi Caves, Wella Giri and channel diving through my experiences in Dhaalu Atoll.",
