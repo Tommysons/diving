@@ -15,7 +15,8 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'
 // A test preview must fail closed if either isolated service is misconfigured.
 function blobToken(){
  if(process.env.MEDIA_LIBRARY_TEST_MODE==='true'){
-  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='feature/media-library-management'||process.env.MONGODB_DB!=='lokawndr_media_test')return undefined
+  const branch=process.env.VERCEL_GIT_COMMIT_REF,db=process.env.MONGODB_DB
+  if(process.env.VERCEL_ENV!=='preview'||!((branch==='feature/media-library-management'&&db==='lokawndr_media_test')||(branch==='feature/dive-site-publishing'&&db==='lokawndr_dive_sites_test')))return undefined
   return process.env.MEDIA_TEST_READ_WRITE_TOKEN
  }
  return process.env.BLOB_READ_WRITE_TOKEN

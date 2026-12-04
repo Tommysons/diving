@@ -6,6 +6,7 @@ import AdminBookings from '@/components/AdminBookings'
 import AdminSeo from '@/components/AdminSeo'
 import AdminMedia from '@/components/AdminMedia'
 import AdminEnquiries from '@/components/AdminEnquiries'
+import DiveSiteMediaPicker from '@/components/DiveSiteMediaPicker'
 
 const sections = [['bookings','Bookings'],['enquiries','Diving enquiries'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['location','Locations'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos'],['seo','SEO & Indexing'],['media','Media Library']] as const
 type Kind = typeof sections[number][0]
@@ -16,9 +17,11 @@ const labels: Record<string,string> = {locationLabel:'Location field label (e.g.
 const diveGroups = [
  {title:'General information',fields:['titleEn','titleRu','country','destination','bodyEn','bodyRu']},
  {title:'Diving conditions',fields:['depth','depthRu','current','currentRu','visibility','visibilityRu','boat','boatRu']},
+ {title:'Planning questions (one question | answer per line)',fields:['faqEn','faqRu']},
+ {title:'Illustrated map position (percent, not GPS)',fields:['mapX','mapY']},
  {title:'SEO settings',fields:['slug','seoEn','seoRu']}
 ]
-const diveLabels: Record<string,string> = {depth:'Chart depth (EN)',depthRu:'Chart depth (RU)',current:'Current (EN)',currentRu:'Current (RU)',visibility:'Visibility (EN)',visibilityRu:'Visibility (RU)',boat:'Boat journey (optional, EN)',boatRu:'Boat journey (optional, RU)',country:'Country',destination:'Destination'}
+const diveLabels: Record<string,string> = {depth:'Chart depth (EN)',depthRu:'Chart depth (RU)',current:'Current (EN)',currentRu:'Current (RU)',visibility:'Visibility (EN)',visibilityRu:'Visibility (RU)',boat:'Boat journey (optional, EN)',boatRu:'Boat journey (optional, RU)',country:'Country',destination:'Destination',faqEn:'Planning questions (EN: question | answer)',faqRu:'Planning questions (RU: question | answer)',mapX:'Map X position (%)',mapY:'Map Y position (%)'}
 const tripGroups = [
  {title:'Trip overview',fields:['titleEn','titleRu','country','destination','bodyEn','bodyRu','nights','dives','capacity','dates']},
  {title:'Accommodation',fields:['stayType','stayName','stayLocation','stayEn','stayRu','rooms','mealsEn','mealsRu']},
@@ -41,6 +44,7 @@ export default function AdminWorkspace() {
  const [search,setSearch] = useState('')
  const [sort,setSort] = useState('recent')
  const [preview,setPreview] = useState(false)
+ const [showMediaPicker,setShowMediaPicker] = useState(false)
  useEffect(()=>{let active=true;fetch('/api/dashboard/videos',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Video catalog unavailable');const data=await r.json();if(active)setLiveVideos(data)}).catch(()=>{if(active)setCatalogError('Unable to load video catalog. Use Refresh to retry.')});return()=>{active=false}},[])
  async function load() {
   setBusy(true)
@@ -108,7 +112,7 @@ export default function AdminWorkspace() {
  const parts=[Math.floor(total/3600),Math.floor(total/60)%60,total%60]
  return <fieldset key={key} className='space-y-1'><legend className='text-sm'>Video duration</legend><div className='grid grid-cols-3 gap-2'>{['Hours','Minutes','Seconds'].map((label,i)=><label key={label} className='text-xs'>{label}<select className={input} value={parts[i]} onChange={e=>{const next=[...parts];next[i]=Number(e.target.value);change(key,'PT'+next[0]+'H'+next[1]+'M'+next[2]+'S')}}>{Array.from({length:i===0?9:60},(_,n)=><option key={n} value={n}>{String(n).padStart(2,'0')}</option>)}</select></label>)}</div></fieldset>
  }
- return <label key={key} className={'block text-sm '+(longField.test(key)?'sm:col-span-2':'')}>{tripLabels[key]||diveLabels[key]||labels[key]||key}{key==='stayType'?<select className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}><option value=''>Choose accommodation type</option>{[['local-island','Local island'],['resort-island','Resort island'],['mainland','Mainland'],['liveaboard','Liveaboard / safari boat'],['other','Other']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>:longField.test(key)?<textarea rows={6} className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}/>:<input readOnly={!!form?.youtubeId&&(key==='slug'||key==='youtubeUrl')} required={key==='titleEn'||key==='slug'} className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}/>}</label>}
+ return <label key={key} className={'block text-sm '+(longField.test(key)?'sm:col-span-2':'')}>{(section==='dive-site'?diveLabels[key]:undefined)||tripLabels[key]||diveLabels[key]||labels[key]||key}{key==='stayType'?<select className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}><option value=''>Choose accommodation type</option>{[['local-island','Local island'],['resort-island','Resort island'],['mainland','Mainland'],['liveaboard','Liveaboard / safari boat'],['other','Other']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>:longField.test(key)?<textarea rows={6} className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}/>:<input readOnly={!!form?.youtubeId&&(key==='slug'||key==='youtubeUrl')} required={key==='titleEn'||key==='slug'} className={input} value={form?.[key]||''} onChange={e=>change(key,e.target.value)}/>}</label>}
  const gallery=(form?.gallery||form?.mediaUrl||'').split('\n').filter(Boolean)
  function updateGallery(items:string[],cover?:string){if(form)setForm({...form,gallery:items.join('\n'),mediaUrl:cover??(items.includes(form.mediaUrl)?form.mediaUrl:items[0]||'')})}
  function tripGallery(key:string,coverKey:string,title:string) {
@@ -140,7 +144,9 @@ export default function AdminWorkspace() {
  {section==='dive-trip'?<>{tripGroups.slice(0,2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}{tripGallery('stayGallery','stayCover','Accommodation photo gallery')}{tripGallery('gallery','mediaUrl','Diving photo gallery')}<div className='sm:col-span-2'>{field('videoGallery')}</div>{tripGroups.slice(2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}</>:section==='dive-site'?<>
  {diveGroups.slice(0,2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}
  <fieldset className='space-y-3 rounded-xl border border-white/15 p-4 sm:col-span-2'><legend className='px-2 font-semibold'>Photo gallery</legend>
- <p className='text-sm text-slate-300'>Add existing image URLs or local website image paths. Select a cover and arrange the gallery. Direct file uploads are not enabled yet.</p>
+ <p className='text-sm text-slate-300'>Choose photos from your Media Library or add image URLs. Select a cover and arrange the gallery. These changes remain private drafts.</p>
+ <button type='button' onClick={()=>setShowMediaPicker(!showMediaPicker)} className='rounded-lg border border-cyan-200 px-4 py-2'>{showMediaPicker?'Hide Media Library':'Choose from Media Library'}</button>
+ {showMediaPicker&&<DiveSiteMediaPicker selected={gallery} onClose={()=>setShowMediaPicker(false)} onSelect={url=>updateGallery([...gallery,url])}/>}
  {gallery.map((url,i)=><div key={i} className='flex flex-wrap items-center gap-2 rounded-lg border border-white/15 p-2'><input aria-label={'Photo '+(i+1)+' URL'} className={input} value={url} onChange={e=>{const items=[...gallery];items[i]=e.target.value;updateGallery(items,form.mediaUrl===url?e.target.value:undefined)}}/><button type='button' onClick={()=>updateGallery(gallery,url)} className='rounded border border-white/30 px-2 py-1'>{(form.mediaUrl||gallery[0])===url?'Cover selected':'Set cover'}</button><button type='button' disabled={i===0} onClick={()=>{const a=[...gallery];[a[i-1],a[i]]=[a[i],a[i-1]];updateGallery(a)}}>Move up</button><button type='button' disabled={i===gallery.length-1} onClick={()=>{const a=[...gallery];[a[i+1],a[i]]=[a[i],a[i+1]];updateGallery(a)}}>Move down</button><button type='button' onClick={()=>updateGallery(gallery.filter((_,j)=>i!==j))} className='text-red-200'>Remove</button></div>)}
  <label className='block text-sm'>Add photo URL<input className={input} placeholder='https://… or /images/…' value={form.newPhoto||''} onChange={e=>change('newPhoto',e.target.value)}/></label>
  <button type='button' disabled={!form.newPhoto?.trim()} className='rounded-lg border border-white/30 px-4 py-2' onClick={()=>{const a=[...gallery,form.newPhoto.trim()];setForm({...form,newPhoto:'',gallery:a.join('\n'),mediaUrl:form.mediaUrl||a[0]})}}>Add photo</button>
