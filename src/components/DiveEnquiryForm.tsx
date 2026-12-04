@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { track } from '@vercel/analytics'
 import { formButton, formCard, formHeading, formInput, formIntro, formLabel } from '@/lib/styles/form'
 
 type Locale = 'en' | 'ru'
@@ -37,7 +36,6 @@ export default function DiveEnquiryForm({ locale, initialDestination }: { locale
       if (!response.ok) throw new Error()
       setSent(true)
       setStatus(result.confirmationSent ? (ru ? 'Спасибо! Ваш запрос отправлен, письмо с подтверждением отправлено на вашу почту.' : 'Thank you! Your enquiry has been sent, and a confirmation email is on its way.') : (ru ? 'Спасибо! Ваш запрос отправлен, но письмо с подтверждением сейчас недоступно.' : 'Thank you! Your enquiry has been sent, but a confirmation email is currently unavailable.'))
-      try { track('Dive enquiry submitted', { destination, language: locale }) } catch { /* Analytics must never affect an enquiry. */ }
     } catch {
       setStatus(ru ? 'Не удалось отправить запрос. Попробуйте ещё раз или напишите на contact@lokawndr.com.' : 'We could not send your enquiry. Please try again or email contact@lokawndr.com.')
     } finally { setSending(false) }
