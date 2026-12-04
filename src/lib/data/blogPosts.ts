@@ -26,7 +26,7 @@ export const blogPosts: BlogPost[] = [
   "title": "Why Certified Divers Should Try Channel Diving in the Maldives",
   "slug": "why-try-channel-diving-maldives",
   "excerpt": "From reef sharks at Kandooma Thila to eagle rays and dolphins in Dhaalu Atoll, these are the channel dives I will never forget.",
-  "image": "/images/dive-sites/kermit-corner/cover.webp",
+  "image": "/images/generated/maldives-channel-diving.webp",
   "date": "2026-12-04",
   "tags": [
     "Maldives",

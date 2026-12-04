@@ -7,7 +7,7 @@ export const blogPostsRU: BlogPost[] = [
   "title": "Почему сертифицированным дайверам стоит попробовать погружение в канале на Мальдивах",
   "slug": "why-try-channel-diving-maldives",
   "excerpt": "От рифовых акул у Kandooma Thila до орляковых скатов и дельфинов в атолле Даалу — погружения, которые я не забуду.",
-  "image": "/images/dive-sites/kermit-corner/cover.webp",
+  "image": "/images/generated/maldives-channel-diving.webp",
   "date": "2026-12-04",
   "tags": [
     "Мальдивы",
