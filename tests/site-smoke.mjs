@@ -44,6 +44,27 @@ async function main() {
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
   for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     const page = await browser.newPage({ viewport: size })
+    for (const [prefix, language] of [['', 'en'], ['/ru', 'ru']]) {
+      let enquiryPayload
+      await page.route('**/api/contact', async route => {
+        enquiryPayload = route.request().postDataJSON()
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, confirmationSent: true }) })
+      })
+      const enquiryPage = await page.goto(base + prefix + '/plan-diving?destination=maldives', { waitUntil: 'domcontentloaded' })
+      assert.equal(enquiryPage.status(), 200, `${size.width} ${prefix} enquiry page`)
+      assert.equal(await page.locator('[name=destination]').inputValue(), 'Maldives')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 2, 'enquiry page fits viewport')
+      await page.locator('[name=name]').fill('Test Visitor')
+      await page.locator('[name=email]').fill('visitor@example.invalid')
+      await page.locator('[name=experience]').selectOption('Certified diver')
+      await page.locator('[name=interest]').selectOption('Fun dives')
+      await page.locator('[name=message]').fill('Testing a diving enquiry')
+      await page.locator('button[type=submit]').click()
+      await page.locator('[role=status]').waitFor()
+      assert.equal(enquiryPayload.language, language)
+      assert.match(enquiryPayload.message, /Destination: Maldives/)
+      await page.unroute('**/api/contact')
+    }
     const paths = ['/', '/ru', '/activities', '/ru/activities', '/destinations', '/ru/destinations', '/destinations/thailand', '/ru/destinations/thailand', '/destinations/maldives', '/ru/destinations/maldives', '/destinations/maldives/wella-giri', '/ru/destinations/maldives/wella-giri', '/scubadivingcourses', '/ru/scubadivingcourses', '/snorkeling', '/ru/snorkeling', '/blog', '/ru/blog', '/contact', '/ru/contact']
     for (const path of paths) {
       const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' })
