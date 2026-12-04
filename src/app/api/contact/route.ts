@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       to: email!,
       subject: ru ? 'Мы получили ваше сообщение' : 'We received your message',
       html: ru ? `<p>Здравствуйте, ${safeName}!</p><p>Спасибо за ваше обращение! Мы получили ваше сообщение и свяжемся с вами в ближайшее время.</p><p><strong>Ваше сообщение:</strong></p><p>${safeMessage}</p><p>С уважением,<br>LokaWndr</p>` : `<p>Hello ${safeName},</p><p>Thank you for reaching out! We have received your message and will get back to you shortly.</p><p><strong>Your message:</strong></p><p>${safeMessage}</p><p>Best regards,<br>LokaWndr</p>`,
-    })
+    }).catch(() => ({ error: { message: 'Confirmation delivery failed' } }))
 
     if (confirmationResult.error) {
       console.error('Customer acknowledgement failed:', confirmationResult.error)
