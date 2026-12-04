@@ -75,7 +75,7 @@ export async function POST(req: Request) {
       try {
         const { bookingDb } = await import('@/lib/adminBookings')
         await (await bookingDb()).collection('diving_enquiries').insertOne({
-          name, email, subject, message, language: ru ? 'ru' : 'en', createdAt: new Date(),
+          name, email, subject, message, language: ru ? 'ru' : 'en', status: 'pending', createdAt: new Date(),
         })
         enquirySaved = true
       } catch (error) { console.error('Unable to save diving enquiry in dashboard', error) }
