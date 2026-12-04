@@ -76,7 +76,7 @@ export default function ThailandExperience({ locale,galleries }: { locale: 'en' 
         <h4 className='text-2xl font-bold'>{site.name}</h4>
         <p className='mt-3 leading-7 text-slate-200'>{site.longDescription}</p>
         <dl className='mt-5 grid grid-cols-3 gap-3 border-y border-white/15 py-4 text-sm'>
-         <div><dt className='text-slate-400'>{t.depth}</dt><dd className='mt-1 font-semibold'>{site.depth}</dd></div>
+         <div><dt className='text-slate-400'>{site.slug.endsWith('shipwreck')?(ru?'Глубина дайв-сайта':'Site depth'):(ru?'Глубина рифа':'Reef depth')}</dt><dd className='mt-1 font-semibold'>{site.depth}</dd></div>
          <div><dt className='text-slate-400'>{t.current}</dt><dd className='mt-1 font-semibold'>{site.current}</dd></div>
          <div><dt className='text-slate-400'>{t.visibility}</dt><dd className='mt-1 font-semibold'>{site.visibility}</dd></div>
         </dl>
