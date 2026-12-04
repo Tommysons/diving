@@ -46,7 +46,7 @@ export default async function KohTaoDiveGuide({site,locale}:{site:DiveSite;local
   video:videos[site.slug],
   destination:'thailand', name:site.name, intro:site.shortDescription, description:site.longDescription, cover:published?.cover?.url||site.imageUrl,coverAlt:published?.cover?.[ru?'altRu':'altEn'],photoAlts:Object.fromEntries((published?.photos||[]).map(p=>[p.url,p[ru?'altRu':'altEn']])),
   photos:published?published.photos.map(p=>p.url):(site.extraImages??[]).filter(src=>/\.(webp|jpg|jpeg|png)$/i.test(src)&&!src.includes('-map.')),
-  conditions:[{label:ru?'Глубина':'Depth',value:depthNeedsConfirmation?(ru?'Уточняйте':'Check locally'):site.depth},{label:ru?'Течение':'Current',value:site.current},{label:ru?'Видимость':'Visibility',value:site.visibility}],
+  conditions:[{label:site.slug.endsWith('shipwreck')?(ru?'Глубина дайв-сайта':'Site depth'):(ru?'Глубина рифа':'Reef depth'),value:depthNeedsConfirmation?(ru?'Уточняйте':'Check locally'):site.depth},{label:ru?'Течение':'Current',value:site.current},{label:ru?'Видимость':'Visibility',value:site.visibility}],
   marineLife:site.thingsToSee,backHref:`${base}/destinations/thailand#koh-tao-sites`,mapHref:`${base}/destinations/thailand#koh-tao-sites`,locale,
   photoCredit:ru?'Подводные фотографии: Mia':'Underwater photography: Mia',depthNeedsConfirmation,
   previous:{href:`${base}/divesites/${previous.slug}`,name:previous.name},next:{href:`${base}/divesites/${next.slug}`,name:next.name},
