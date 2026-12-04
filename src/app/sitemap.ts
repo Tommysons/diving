@@ -7,7 +7,7 @@ import { getPublishedVideos } from '@/lib/publishedVideos'
 export const dynamic='force-dynamic'
 
 const baseUrl = 'https://lokawndr.com'
-const staticPaths = ['', '/activities', '/videos', '/dive-trips', '/dive-trips/maldives-mahibadhoo', '/diving', '/fun-diving', '/destinations', '/atlas', '/aboutme', '/blog', '/contact', '/scubadivingcourses', '/snorkeling', '/destinations/thailand', '/destinations/maldives', '/destinations/maldives/udhdhoo-reef']
+const staticPaths = ['', '/activities', '/videos', '/dive-trips', '/dive-trips/maldives-mahibadhoo', '/diving', '/fun-diving', '/destinations', '/atlas', '/aboutme', '/blog', '/contact', '/plan-diving', '/scubadivingcourses', '/snorkeling', '/destinations/thailand', '/destinations/maldives', '/destinations/maldives/udhdhoo-reef']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  const libraryVideos=await getPublishedVideos()

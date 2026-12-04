@@ -32,6 +32,7 @@ export default function UdhdhooReefGuide({ locale }: { locale: 'en' | 'ru' }) {
   }
   return <><Header/><main lang={locale} className='min-h-screen bg-[#06283a] text-white'>
     <div className='mx-auto max-w-[1200px] px-5 pb-20 pt-10 md:px-10 md:pt-14'>
+      <section className='mb-8 rounded-3xl border border-cyan-200/30 bg-[#0a3c50] p-6'><h2 className='text-2xl font-bold'>{ru?'Планируете дайвинг?':'Planning a dive trip?'}</h2><p className='mt-3 text-slate-200'>{ru?'Расскажите нам о своих планах. Наличие мест и условия требуют подтверждения.':'Tell us about your plans. Availability and arrangements require confirmation.'}</p><Link href={`${base}/plan-diving?destination=maldives`} className='mt-5 inline-flex min-h-11 items-center rounded-xl bg-cyan-100 px-5 py-3 font-semibold text-[#062536]'>{ru?'Спросить о дайвинге':'Ask about diving'}</Link></section>
       <Link href={`${base}/destinations/maldives#vilu-sites`} className='inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-cyan-100 hover:underline'><ArrowLeft size={16}/>{t.back}</Link>
       <div className='mt-7 grid items-center gap-8 lg:grid-cols-2'>
         <div><p className='text-xs font-bold tracking-[.2em] text-cyan-200'>{t.eyebrow}</p><h1 className='mt-4 text-4xl font-extrabold leading-tight md:text-6xl'>{t.title}</h1><p className='mt-5 max-w-xl text-lg leading-8 text-slate-200'>{t.intro}</p></div>
