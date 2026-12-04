@@ -37,7 +37,7 @@ export default function KohTaoAtlas({locale,galleries}:{locale:'en'|'ru';galleri
  {site?<><div className='relative aspect-[16/9] overflow-hidden rounded-xl'>{galleries[site.slug]?.cover&&<Image src={galleries[site.slug].cover!.url} alt={galleries[site.slug].cover![locale==='ru'?'altRu':'altEn']} unoptimized={galleries[site.slug].cover!.url.startsWith('https://')} fill sizes='(max-width:1024px) 100vw, 40vw' className='object-cover'/>}</div>
  <h3 className='mt-5 text-2xl font-bold'>{site.name}</h3><p className='mt-3 text-sm leading-7 text-slate-200'>{site.longDescription}</p>
  <dl className='mt-5 grid grid-cols-3 gap-2 border-y border-white/15 py-4 text-xs'>
- <div><dt className='text-slate-400'>{t.depth}</dt><dd className='mt-1 font-bold'>{site.depth}</dd></div>
+ <div><dt className='text-slate-400'>{site.slug.endsWith('shipwreck')?(ru?'Глубина дайв-сайта':'Site depth'):(ru?'Глубина рифа':'Reef depth')}</dt><dd className='mt-1 font-bold'>{site.depth}</dd></div>
  <div><dt className='text-slate-400'>{t.current}</dt><dd className='mt-1 font-bold'>{site.current}</dd></div>
  <div><dt className='text-slate-400'>{t.visibility}</dt><dd className='mt-1 font-bold'>{site.visibility}</dd></div></dl>
  <h4 className='mt-5 font-bold'>{t.photos}</h4><div className='mt-3 grid grid-cols-3 gap-2'>{(galleries[site.slug]?.photos||[]).map(photo=><a href={photo.url} target='_blank' rel='noopener noreferrer' key={photo.url} className='relative aspect-square overflow-hidden rounded-lg'><Image src={photo.url} alt={photo[locale==='ru'?'altRu':'altEn']} unoptimized={photo.url.startsWith('https://')} fill sizes='120px' className='object-cover hover:scale-110'/></a>)}</div>
