@@ -1,6 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server'
 import { Resend } from 'resend'
 import clientPromise from '@/lib/mongodb'
+import { isSafeDiveSitePreview } from '@/lib/diveSiteDraft'
 
 export const collections: Record<string, string> = {
   scuba: 'scuba_bookings',
@@ -13,6 +14,7 @@ export async function requireAdmin() {
   return !!user && !!adminEmail && user.emailAddresses.some(e => e.emailAddress.toLowerCase() === adminEmail)
 }
 export async function bookingDb() {
+  if (!isSafeDiveSitePreview(process.env)) throw Error('Isolated dive-site preview storage is not configured')
   const client = await clientPromise
   return client.db(process.env.MONGODB_DB || 'scuba_booking')
 }
