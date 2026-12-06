@@ -1,3 +1,4 @@
+import { publishedContent } from '@/lib/publishedContent'
 import { publicMaldivesGalleries } from '@/lib/publicMaldivesGalleries'
 import MaldivesExperience from '@/components/MaldivesExperience'
 export const metadata = {
@@ -7,4 +8,4 @@ export const metadata = {
   alternates: { canonical: '/destinations/maldives', languages: { en: '/destinations/maldives', ru: '/ru/destinations/maldives' } },
 }
 export const dynamic = 'force-dynamic'
-export default async function MaldivesPage() { return <MaldivesExperience galleries={await publicMaldivesGalleries()} locale='en' /> }
+export default async function MaldivesPage() { return <MaldivesExperience galleries={await publicMaldivesGalleries()} locale='en' sites={(await publishedContent('dive-site').catch(()=>[])).filter(site=>site.country.toLowerCase()==='maldives')} /> }

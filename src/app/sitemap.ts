@@ -3,6 +3,7 @@ import { publishedDiveSites } from '@/lib/data/diveSites'
 import { scubaCourses, specialtyCourses } from '@/lib/data/scubaCourses'
 import { blogPosts } from '@/lib/data/blogPosts'
 
+import { publishedContent } from '@/lib/publishedContent'
 import { getPublishedVideos } from '@/lib/publishedVideos'
 export const dynamic='force-dynamic'
 
@@ -11,8 +12,12 @@ const staticPaths = ['', '/activities', '/videos', '/dive-trips', '/dive-trips/m
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  const libraryVideos=await getPublishedVideos()
+ const published=await publishedContent('blog')
+ const publishedSites=await publishedContent('dive-site')
   const localized = staticPaths.flatMap((path) => [path, `/ru${path}`])
   const contentPaths = [
+    ...publishedSites.flatMap(item=>[item.path, '/ru'+item.path]),
+    ...published.flatMap(item=>[item.path, '/ru'+item.path]),
     ...libraryVideos.flatMap(v=>['/videos/'+v.slug,'/ru/videos/'+v.slug]),
     ...['yuki-reef', 'wella-giri', 'lhohi-caves', 'bandidhoo-giri', 'napoleon-reef', 'kermit-corner', 'velavaru-kandu', 'azmee-corner'].flatMap((slug) => [`/destinations/maldives/${slug}`, `/ru/destinations/maldives/${slug}`]),
     ...publishedDiveSites.flatMap((site) => [`/divesites/${site.slug}`, `/ru/divesites/${site.slug}`]),
