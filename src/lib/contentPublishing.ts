@@ -1,3 +1,4 @@
+import { viluMapEntry } from './data/viluMap.ts'
 /** Pure validation and URL helpers for the dashboard publishing workflow. */
 export type ContentDraft = Record<string, unknown>
 export type PublishKind = 'blog' | 'dive-site'
@@ -35,6 +36,11 @@ export function validateForPublication(kind: PublishKind, draft: ContentDraft): 
     if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) errors.push('Article date must be a valid date')
   } else {
     const country = value(draft, 'country').toLowerCase(), destination = value(draft, 'destination').toLowerCase()
+    const mapNumber = value(draft, 'viluMapNumber')
+    if (mapNumber) {
+      const entry = viluMapEntry(mapNumber)
+      if (!entry || country !== 'maldives' || destination !== 'dhaalu atoll' || entry.slug !== value(draft, 'slug')) errors.push('Choose a valid Vilu Reef map entry and keep its matching URL slug')
+    }
     if ((country === 'maldives' && destination !== 'dhaalu atoll') || (country === 'thailand' && destination !== 'koh tao')) errors.push('The current dive-site templates support Dhaalu Atoll and Koh Tao')
     const min = value(draft, 'reefDepthMin'), max = value(draft, 'reefDepthMax')
     const validDepth = (v: string) => /^\d+(?:\.\d+)?$/.test(v) && Number.isFinite(Number(v))
@@ -50,6 +56,7 @@ export type PublicationSnapshot = {
   slug: string
   path: string
   country: string
+  viluMapNumber?: number | null
   destination: string
   cover: string
   gallery: string[]
@@ -72,7 +79,7 @@ export function publicationSnapshot(kind: PublishKind, draft: ContentDraft): { s
     boat: value(draft, suffix === 'En' ? 'boat' : 'boatRu'),
   })
   return { errors: [], snapshot: {
-    schemaVersion: 1, kind, slug, path, country, destination: value(draft, 'destination'),
+    schemaVersion: 1, kind, slug, path, country, viluMapNumber: value(draft, 'viluMapNumber') ? Number(value(draft, 'viluMapNumber')) : null, destination: value(draft, 'destination'),
     cover: value(draft, 'mediaUrl'), gallery: value(draft, 'gallery').split('\n').map(url => url.trim()).filter(Boolean),
     articleDate: value(draft, 'articleDate'),
     reefDepth: kind === 'dive-site' ? { min: Number(value(draft, 'reefDepthMin')), max: Number(value(draft, 'reefDepthMax')) } : null,

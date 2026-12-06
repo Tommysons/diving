@@ -10,7 +10,7 @@ export async function publishedContent(kind: 'blog' | 'dive-site'): Promise<Publ
   try {
     const db = (await clientPromise).db(process.env.MONGODB_DB || 'scuba_booking')
     const rows = await db.collection('cms_publications').find({ kind, status: 'published', schemaVersion: 1 }).sort({ updatedAt: -1 }).limit(1000).toArray()
-    return rows.map(row => ({ schemaVersion: 1, kind: row.kind, slug: row.slug, path: row.path, country: row.country, destination: row.destination, cover: row.cover, gallery: row.gallery, articleDate: row.articleDate, reefDepth: row.reefDepth, en: row.en, ru: row.ru })) as PublicationSnapshot[]
+    return rows.map(row => ({ schemaVersion: 1, kind: row.kind, slug: row.slug, path: row.path, country: row.country, viluMapNumber: row.viluMapNumber ?? null, destination: row.destination, cover: row.cover, gallery: row.gallery, articleDate: row.articleDate, reefDepth: row.reefDepth, en: row.en, ru: row.ru })) as PublicationSnapshot[]
   } catch (error) {
     console.error('Unable to read published content', error)
     throw error

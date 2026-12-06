@@ -1,4 +1,5 @@
 'use client'
+import type { PublicationSnapshot } from '@/lib/contentPublishing'
 import type { PublicGalleryMap } from '@/lib/publicMaldivesGalleries'
 import { useState } from 'react'
 import AtlasGlobe from '@/components/AtlasGlobe'
@@ -9,7 +10,7 @@ import ViluAtlas from '@/components/ViluAtlas'
 import KohTaoAtlas from '@/components/KohTaoAtlas'
 
 type Destination = 'earth' | 'thailand' | 'maldives'
-export default function LokaWndrAtlas({locale,thailandGalleries,maldivesGalleries}:{locale:'en'|'ru';thailandGalleries:PublicGalleryMap;maldivesGalleries:PublicGalleryMap}) {
+export default function LokaWndrAtlas({locale,thailandGalleries,maldivesGalleries,maldivesSites}:{locale:'en'|'ru';thailandGalleries:PublicGalleryMap;maldivesGalleries:PublicGalleryMap;maldivesSites:PublicationSnapshot[]}) {
  const ru=locale==='ru'
  const [destination,setDestination]=useState<Destination>('earth')
  const [globeVersion,setGlobeVersion]=useState(0)
@@ -47,7 +48,7 @@ export default function LokaWndrAtlas({locale,thailandGalleries,maldivesGallerie
  <h2 className='mt-7 text-3xl font-extrabold'>{t.sites}</h2>
  <p className='mt-3 max-w-3xl text-sm text-slate-400'>{t.mapNote}</p>
  <KohTaoAtlas locale={locale} galleries={thailandGalleries}/>
- </>:<><h2 className='mt-7 text-3xl font-extrabold'>{ru?'Мальдивы · Дайв-сайты Vilu Reef':'Maldives · Vilu Reef Dive Sites'}</h2><p className='mb-7 mt-3 text-sm text-slate-400'>{ru?'Схематичная карта — не для навигации.':'Illustrative map — not for navigation.'}</p><ViluAtlas locale={locale} galleries={maldivesGalleries}/></>}
+ </>:<><h2 className='mt-7 text-3xl font-extrabold'>{ru?'Мальдивы · Дайв-сайты Vilu Reef':'Maldives · Vilu Reef Dive Sites'}</h2><p className='mb-7 mt-3 text-sm text-slate-400'>{ru?'Схематичная карта — не для навигации.':'Illustrative map — not for navigation.'}</p><ViluAtlas locale={locale} galleries={maldivesGalleries} publications={maldivesSites}/></>}
  </>}
  </section></main><Footer/></>
 }

@@ -74,7 +74,7 @@ export default function MaldivesExperience({ locale, galleries, sites }: { local
       <h2 className='mt-3 text-3xl font-extrabold'>{ru?'Дайв-сайты Vilu Reef':'Vilu Reef Dive Sites'}</h2>
       <p className='mt-4 max-w-3xl leading-8 text-slate-200'>{ru?'Sun Siyam Vilu Reef расположен в атолле Дхаалу. Исследуйте местные рифы и подводные скалы вместе с местным дайв-центром.':'Sun Siyam Vilu Reef is located in Dhaalu Atoll. Explore nearby reefs and underwater pinnacles with the local dive centre.'}</p>
       <p className='mt-5 rounded-xl border border-cyan-200/25 bg-cyan-950/50 px-5 py-4 font-semibold text-cyan-100'>{ru?'Другие дайв-сайты скоро будут исследованы с LokaWndr.':'Other dive sites will be LokaWndred soon.'}</p>
-      <div className='mt-8'><ViluAtlas locale={locale} galleries={galleries}/></div>
+      <div className='mt-8'><ViluAtlas locale={locale} galleries={galleries} publications={sites}/></div>
       <div className='mt-8 grid gap-7 lg:grid-cols-2'>
         {[
           {name:'Yuki Reef',depth:'5–35 m',boat:'~15 min',en:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.en,ru:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.ru},

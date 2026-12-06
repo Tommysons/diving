@@ -44,3 +44,21 @@ test('dive-site templates reject locations they would mislabel', () => {
  assert.deepEqual(validateForPublication('dive-site', { ...site, country:'Thailand', destination:'Koh Tao' }), [])
  assert.ok(validateForPublication('dive-site', { ...site, reefDepthMax:'-1' }).length)
 })
+
+test('Vilu Reef map links a validated numbered entry to its canonical guide', async () => {
+ const { viluMapEntry, viluPublicationForNumber } = await import('../src/lib/data/viluMap.ts')
+ assert.deepEqual(viluMapEntry('1'), { number: 1, name: 'Vilu House Reef', slug: 'vilu-house-reef' })
+ assert.equal(viluMapEntry('0'), null)
+ assert.equal(viluMapEntry('31'), null)
+ const linked = { ...site, slug:'vilu-house-reef', viluMapNumber:'1' }
+ assert.deepEqual(validateForPublication('dive-site', linked), [])
+ const { publicationSnapshot } = await import('../src/lib/contentPublishing.ts')
+ const snapshot = publicationSnapshot('dive-site', linked).snapshot
+ assert.equal(snapshot.viluMapNumber, 1)
+ assert.equal(snapshot.path, '/destinations/maldives/vilu-house-reef')
+ assert.equal(viluPublicationForNumber(1, [snapshot]), snapshot)
+ assert.equal(viluPublicationForNumber(2, [snapshot]), undefined)
+ assert.equal(viluPublicationForNumber(1, []), undefined)
+ assert.ok(validateForPublication('dive-site', { ...linked, slug:'different-site' }).length)
+ assert.ok(validateForPublication('dive-site', { ...linked, country:'Thailand', destination:'Koh Tao' }).length)
+})
