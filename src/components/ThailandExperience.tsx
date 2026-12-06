@@ -1,3 +1,5 @@
+import PublishedDiveSitesList from '@/components/PublishedDiveSitesList'
+import type { PublicationSnapshot } from '@/lib/contentPublishing'
 import Image from 'next/image'
 import type { PublicGalleryMap } from '@/lib/publicMaldivesGalleries'
 import Link from 'next/link'
@@ -8,7 +10,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import KohTaoAtlas from '@/components/KohTaoAtlas'
 
-export default function ThailandExperience({ locale,galleries }: { locale: 'en' | 'ru'; galleries:PublicGalleryMap }) {
+export default function ThailandExperience({ locale,galleries,sites }: { locale: 'en' | 'ru'; galleries:PublicGalleryMap; sites:PublicationSnapshot[] }) {
  const ru=locale==='ru', base=ru?'/ru':''
  const t=ru?{
   label:'ГЛАВА 01 · ТАИЛАНД',title:'Дайвинг в Таиланде',intro:'От рифов Ко Тао до впечатляющих дайв-сайтов Андаманского моря.',
@@ -143,5 +145,5 @@ export default function ThailandExperience({ locale,galleries }: { locale: 'en' 
     </div>
    </div>
   </section>
- </main><Footer/></>
+ <PublishedDiveSitesList sites={sites} locale={locale}/></main><Footer/></>
 }

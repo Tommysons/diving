@@ -1,3 +1,6 @@
+export const dynamic='force-dynamic'
+import PublishedDiveGuide from '@/components/PublishedDiveGuide'
+import { publishedDiveAt } from '@/lib/publishedContent'
 import { readGallery } from '@/lib/mediaGallery'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -8,7 +11,7 @@ type Props={params:Promise<{slug:string}>}
 export function generateStaticParams(){return publishedMaldivesGuideSites.filter(s=>s.slug!=='udhdhoo-reef').map(({slug})=>({slug}))}
 export async function generateMetadata({params}:Props):Promise<Metadata>{
  const {slug}=await params,site=publishedMaldivesGuideSites.find(s=>s.slug===slug&&s.slug!=='udhdhoo-reef')
- if(!site)return {}
+ if(!site){ const content=await publishedDiveAt('/destinations/maldives/'+slug); if(!content)return {}; const data=content.en; return {title:data.title,description:data.seo,alternates:{canonical:content.path,languages:{en:content.path,ru:`/ru${content.path}`}},openGraph:{type:'article',title:data.title,description:data.seo,url:content.path,images:[{url:content.cover,alt:data.title}]}} }
  const path=`/destinations/maldives/${site.slug}`
  const galleryCover=await readGallery(path).then(g=>g.cover).catch(()=>null)
  const indexable=['wella-giri','lhohi-caves','yuki-reef','bandidhoo-giri','napoleon-reef','kermit-corner','velavaru-kandu','azmee-corner'].includes(site.slug)
@@ -19,6 +22,6 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 }
 export default async function Page({params}:Props){
  const {slug}=await params,site=publishedMaldivesGuideSites.find(s=>s.slug===slug&&s.slug!=='udhdhoo-reef')
- if(!site)notFound()
+ if(!site){ const content=await publishedDiveAt('/destinations/maldives/'+slug); if(!content)notFound(); return <PublishedDiveGuide content={content} locale='en'/> }
  return <MaldivesDiveGuide site={site} locale='en'/>
 }

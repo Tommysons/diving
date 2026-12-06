@@ -1,5 +1,8 @@
 'use client'
 
+import PublishedDiveSitesList from '@/components/PublishedDiveSitesList'
+import type { PublicationSnapshot } from '@/lib/contentPublishing'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Fish, Play, Mail } from 'lucide-react'
@@ -11,7 +14,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { DivingTankIcon, SnorkelMaskIcon } from '@/components/ActivityIcons'
 
-export default function MaldivesExperience({ locale, galleries }: { locale: 'en' | 'ru'; galleries: PublicGalleryMap }) {
+export default function MaldivesExperience({ locale, galleries, sites }: { locale: 'en' | 'ru'; galleries: PublicGalleryMap; sites: PublicationSnapshot[] }) {
   const ru = locale === 'ru'
   const base = ru ? '/ru' : ''
   const t = ru ? {
@@ -155,5 +158,5 @@ export default function MaldivesExperience({ locale, galleries }: { locale: 'en'
       </div>
       <p className='mt-6 text-xs text-slate-400'>{t.note}</p>
     </section>
-  </main><Footer/></>
+  <PublishedDiveSitesList sites={sites} locale={locale}/></main><Footer/></>
 }

@@ -34,6 +34,8 @@ export function validateForPublication(kind: PublishKind, draft: ContentDraft): 
     const date = value(draft, 'articleDate')
     if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) errors.push('Article date must be a valid date')
   } else {
+    const country = value(draft, 'country').toLowerCase(), destination = value(draft, 'destination').toLowerCase()
+    if ((country === 'maldives' && destination !== 'dhaalu atoll') || (country === 'thailand' && destination !== 'koh tao')) errors.push('The current dive-site templates support Dhaalu Atoll and Koh Tao')
     const min = value(draft, 'reefDepthMin'), max = value(draft, 'reefDepthMax')
     const validDepth = (v: string) => /^\d+(?:\.\d+)?$/.test(v) && Number.isFinite(Number(v))
     if ((min && !validDepth(min)) || (max && !validDepth(max)) || (min && max && validDepth(min) && validDepth(max) && Number(min) > Number(max))) errors.push('Reef depths must be non-negative and the bottom cannot be shallower than the top')

@@ -38,3 +38,9 @@ test('publication snapshots retain separate language content and stable reef dep
  assert.deepEqual(result.snapshot.gallery, ['/images/one.webp', '/images/two.webp'])
  assert.equal(publicationSnapshot('dive-site', { ...site, reefDepthMin: '30' }).snapshot, null)
 })
+
+test('dive-site templates reject locations they would mislabel', () => {
+ assert.ok(validateForPublication('dive-site', { ...site, destination:'South Ari Atoll' }).some(error => error.includes('templates')))
+ assert.deepEqual(validateForPublication('dive-site', { ...site, country:'Thailand', destination:'Koh Tao' }), [])
+ assert.ok(validateForPublication('dive-site', { ...site, reefDepthMax:'-1' }).length)
+})

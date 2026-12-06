@@ -14,6 +14,7 @@ export interface BlogPost {
   title: string
   slug: string
   excerpt: string
+  seoDescription?: string
   image: string
   date: string
   tags?: string[]

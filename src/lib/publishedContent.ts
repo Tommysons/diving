@@ -10,7 +10,7 @@ export async function publishedContent(kind: 'blog' | 'dive-site'): Promise<Publ
   try {
     const db = (await clientPromise).db(process.env.MONGODB_DB || 'scuba_booking')
     const rows = await db.collection('cms_publications').find({ kind, status: 'published', schemaVersion: 1 }).sort({ updatedAt: -1 }).limit(1000).toArray()
-    return rows as unknown as PublicationSnapshot[]
+    return rows.map(row => ({ schemaVersion: 1, kind: row.kind, slug: row.slug, path: row.path, country: row.country, destination: row.destination, cover: row.cover, gallery: row.gallery, articleDate: row.articleDate, reefDepth: row.reefDepth, en: row.en, ru: row.ru })) as PublicationSnapshot[]
   } catch (error) {
     console.error('Unable to read published content', error)
     throw error
@@ -20,5 +20,9 @@ export async function allBlogPosts(locale: 'en' | 'ru', allowStaticFallback = fa
   const original = locale === 'ru' ? blogPostsRU : blogPosts
   const rows = await publishedContent('blog').catch(error => { if (allowStaticFallback) return []; throw error })
   const safe = rows.filter(row => !original.some(post => post.slug === row.slug) && row[locale] && typeof row[locale].body === 'string')
-  return [...safe.map(row => ({ title: row[locale].title, slug: row.slug, excerpt: row[locale].excerpt, image: row.cover, date: row.articleDate, tags: row[locale].tags, content: blogDraftBlocks(row[locale].body) })), ...original]
+  return [...safe.map(row => ({ title: row[locale].title, slug: row.slug, excerpt: row[locale].excerpt, seoDescription: row[locale].seo, image: row.cover, date: row.articleDate, tags: row[locale].tags, content: blogDraftBlocks(row[locale].body) })), ...original]
+}
+
+export async function publishedDiveAt(path: string): Promise<PublicationSnapshot | undefined> {
+ return (await publishedContent('dive-site')).find(item => item.path === path)
 }

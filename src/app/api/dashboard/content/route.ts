@@ -7,14 +7,16 @@ import { containsMediaUrl } from '@/lib/mediaReferences'
 export const dynamic = 'force-dynamic'
 const kinds = ['country','destination','dive-site','activity','dive-trip','blog','video','location']
 const fields = ['titleEn','titleRu','bodyEn','bodyRu','slug','country','destination','activity','mediaUrl','youtubeUrl','price','currency','depth','reefDepthMin','reefDepthMax','visibility','current','latitude','longitude','capacity','dates','itinerary','seoEn','seoRu','gallery','depthRu','currentRu','visibilityRu','boat','boatRu','stayType','stayName','stayLocation','stayEn','stayRu','stayGallery','stayCover','nights','dives','rooms','mealsEn','mealsRu','singlePrice','doublePrice','extrasEn','extrasRu','inclusionsEn','inclusionsRu','itineraryRu','videoGallery','faqEn','faqRu','excerptEn','excerptRu','articleDate','tagsEn','tagsRu','thumbnailUrl','uploadDate','duration','locationLabel'] as const
-async function collection() { return (await bookingDb()).collection('cms_drafts') }
 export async function GET() {
   if (!await requireAdmin()) return NextResponse.json({error:'Forbidden'},{status:403})
-  const rows = await (await collection()).find({}).sort({updatedAt:-1}).limit(500).toArray()
-  return NextResponse.json(rows,{headers:{'Cache-Control':'no-store'}})
+  const db = await bookingDb()
+  const rows = await db.collection('cms_drafts').find({}).sort({updatedAt:-1}).limit(500).toArray()
+  const publications = await db.collection('cms_publications').find({sourceId:{$in:rows.map(row=>row._id.toHexString())}}, {projection:{sourceId:1,status:1}}).toArray()
+  const statuses = new Map(publications.map(publication=>[publication.sourceId,publication.status]))
+  return NextResponse.json(rows.map(row=>({...row,publicationStatus:statuses.get(row._id.toHexString())||'draft'})),{headers:{'Cache-Control':'no-store'}})
 }
 export async function POST(req: NextRequest) {
-  if (!await requireAdmin()) return NextResponse.json({error:'Forbidden'},{status:403})
+  if (!await requireAdmin() || req.headers.get('origin') !== req.nextUrl.origin) return NextResponse.json({error:'Forbidden'},{status:403})
   const b = await req.json()
   if (!kinds.includes(b.kind) || typeof b.titleEn !== 'string' || !b.titleEn.trim() || typeof b.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.slug)) return NextResponse.json({error:'Valid English title, type and slug required'},{status:400})
   const values: Record<string,string> = {}
@@ -49,9 +51,17 @@ export async function POST(req: NextRequest) {
   }catch{return NextResponse.json({error:'Unable to save content. Please retry.'},{status:503})}
 }
 export async function DELETE(req: NextRequest) {
-  if (!await requireAdmin()) return NextResponse.json({error:'Forbidden'},{status:403})
+  if (!await requireAdmin() || req.headers.get('origin') !== req.nextUrl.origin) return NextResponse.json({error:'Forbidden'},{status:403})
   const {id} = await req.json()
-  if(typeof id !== 'string' || !ObjectId.isValid(id)) return NextResponse.json({error:'Invalid ID'},{status:400})
-  await (await collection()).deleteOne({_id:new ObjectId(id)})
-  return NextResponse.json({success:true})
+  if(typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)) return NextResponse.json({error:'Invalid ID'},{status:400})
+  try {
+   const result = await withMediaMutation(async (db, session) => {
+    if (await db.collection('cms_publications').findOne({sourceId:id.toLowerCase()}, {session})) return 'published'
+    const deleted=await db.collection('cms_drafts').deleteOne({_id:new ObjectId(id)}, {session})
+    return deleted.deletedCount ? 'deleted' : 'missing'
+   })
+   if(result==='published')return NextResponse.json({error:'This draft has a publication and cannot be deleted.'},{status:409})
+   if(result==='missing')return NextResponse.json({error:'Draft not found'},{status:404})
+   return NextResponse.json({success:true})
+  } catch { return NextResponse.json({error:'Unable to delete draft'},{status:503}) }
 }
