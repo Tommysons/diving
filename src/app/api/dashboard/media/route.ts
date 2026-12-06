@@ -113,9 +113,9 @@ export async function DELETE(req:NextRequest){
    const references:string[]=[]
    const galleries=await db.collection('media_galleries').find({$or:[{ids:id},{'photos.url':url.href},{'cover.url':url.href}]},{session}).toArray()
    for(const gallery of galleries)references.push('Gallery: '+String(gallery.page||'unknown'))
-   for(const collection of ['cms_drafts','published_videos']){
+   for(const collection of ['cms_drafts','published_videos','cms_publications']){
     const cursor=db.collection(collection).find({},{session})
-    for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
+    for await(const row of cursor){if(containsMediaUrl(row,url.href))references.push((collection==='cms_drafts'?'Saved content: ':collection==='cms_publications'?'Content publication: ':'Published video: ')+String(row.titleEn||row.slug||row._id))}
    }
    if(references.length)return {error:'This image is still in use.',status:409,references}
    await media.updateOne({_id:image._id},{$set:{deletionPending:true}},{session})
