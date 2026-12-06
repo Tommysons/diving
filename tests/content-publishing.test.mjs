@@ -22,3 +22,19 @@ test('requires both languages and rejects invalid depth, media and dates', () =>
  assert.equal(isContentImageUrl('javascript:alert(1)'),false)
  assert.equal(isContentImageUrl('https://example.com/image.webp'),true)
 })
+
+test('publication snapshots retain separate language content and stable reef depths', async () => {
+ const { publicationSnapshot } = await import('../src/lib/contentPublishing.ts')
+ const draft = { ...site, gallery: '/images/one.webp\n/images/two.webp', tagsEn: 'reef, sharks', tagsRu: 'риф, акулы' }
+ const result = publicationSnapshot('dive-site', draft)
+ assert.deepEqual(result.errors, [])
+ assert.equal(result.snapshot.path, '/destinations/maldives/test-reef')
+ assert.deepEqual(result.snapshot.reefDepth, { min: 5, max: 25 })
+ assert.equal(result.snapshot.ru.title, 'Риф')
+ assert.deepEqual(result.snapshot.en.tags, ['reef', 'sharks'])
+ draft.titleEn = 'Changed draft'
+ draft.gallery = '/images/different.webp'
+ assert.equal(result.snapshot.en.title, 'Reef')
+ assert.deepEqual(result.snapshot.gallery, ['/images/one.webp', '/images/two.webp'])
+ assert.equal(publicationSnapshot('dive-site', { ...site, reefDepthMin: '30' }).snapshot, null)
+})

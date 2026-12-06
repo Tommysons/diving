@@ -40,3 +40,40 @@ export function validateForPublication(kind: PublishKind, draft: ContentDraft): 
   }
   return errors
 }
+
+/** A detached, bilingual copy of a draft. Saving more draft changes cannot alter it. */
+export type PublicationSnapshot = {
+  schemaVersion: 1
+  kind: PublishKind
+  slug: string
+  path: string
+  country: string
+  destination: string
+  cover: string
+  gallery: string[]
+  articleDate: string
+  reefDepth: { min: number; max: number } | null
+  en: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string }
+  ru: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string }
+}
+
+export function publicationSnapshot(kind: PublishKind, draft: ContentDraft): { snapshot: PublicationSnapshot | null; errors: string[] } {
+  const errors = validateForPublication(kind, draft)
+  const slug = value(draft, 'slug'), country = value(draft, 'country')
+  const path = contentPath(kind, country, slug)
+  if (errors.length || !path) return { snapshot: null, errors }
+  const translation = (suffix: 'En' | 'Ru') => ({
+    title: value(draft, 'title' + suffix), body: value(draft, 'body' + suffix), seo: value(draft, 'seo' + suffix),
+    excerpt: value(draft, 'excerpt' + suffix), tags: value(draft, 'tags' + suffix).split(',').map(tag => tag.trim()).filter(Boolean),
+    current: value(draft, suffix === 'En' ? 'current' : 'currentRu'),
+    visibility: value(draft, suffix === 'En' ? 'visibility' : 'visibilityRu'),
+    boat: value(draft, suffix === 'En' ? 'boat' : 'boatRu'),
+  })
+  return { errors: [], snapshot: {
+    schemaVersion: 1, kind, slug, path, country, destination: value(draft, 'destination'),
+    cover: value(draft, 'mediaUrl'), gallery: value(draft, 'gallery').split('\n').map(url => url.trim()).filter(Boolean),
+    articleDate: value(draft, 'articleDate'),
+    reefDepth: kind === 'dive-site' ? { min: Number(value(draft, 'reefDepthMin')), max: Number(value(draft, 'reefDepthMax')) } : null,
+    en: translation('En'), ru: translation('Ru'),
+  } }
+}
