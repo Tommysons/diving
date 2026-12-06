@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { blogPostsRU } from '@/lib/data/blogPostsRU'
+import { allBlogPosts } from '@/lib/publishedContent'
 
 type Props = { children: ReactNode; params: Promise<{ slug: string }> }
 
@@ -9,7 +10,7 @@ export function generateStaticParams() { return blogPostsRU.map(post=>({slug:pos
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const post = blogPostsRU.find((item) => item.slug === slug)
+  const post = (await allBlogPosts('ru', blogPostsRU.some(post => post.slug === slug))).find((item) => item.slug === slug)
   if (!post) notFound()
   const path = `/blog/${post.slug}`
   const canonical = `/ru${path}`
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostLayout({ children, params }: Props) {
   const { slug } = await params
-  const post = blogPostsRU.find((item) => item.slug === slug)
+  const post = (await allBlogPosts('ru', blogPostsRU.some(post => post.slug === slug))).find((item) => item.slug === slug)
   if (!post) notFound()
   const url = `https://lokawndr.com/ru/blog/${post.slug}`
   const structuredData = {
@@ -34,7 +35,7 @@ export default async function BlogPostLayout({ children, params }: Props) {
     description: post.excerpt,
     datePublished: post.date,
     inLanguage: 'ru',
-    image: `https://lokawndr.com${post.image}`,
+    image: post.image.startsWith('/') ? `https://lokawndr.com${post.image}` : post.image,
     mainEntityOfPage: url,
     author: { '@type': 'Organization', name: 'LokaWndr' },
     publisher: { '@type': 'Organization', name: 'LokaWndr', url: 'https://lokawndr.com' },
