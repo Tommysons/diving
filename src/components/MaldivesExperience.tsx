@@ -75,7 +75,6 @@ export default function MaldivesExperience({ locale, galleries, sites }: { local
       <p className='mt-4 max-w-3xl leading-8 text-slate-200'>{ru?'Sun Siyam Vilu Reef расположен в атолле Дхаалу. Исследуйте местные рифы и подводные скалы вместе с местным дайв-центром.':'Sun Siyam Vilu Reef is located in Dhaalu Atoll. Explore nearby reefs and underwater pinnacles with the local dive centre.'}</p>
       <p className='mt-5 rounded-xl border border-cyan-200/25 bg-cyan-950/50 px-5 py-4 font-semibold text-cyan-100'>{ru?'Другие дайв-сайты скоро будут исследованы с LokaWndr.':'Other dive sites will be LokaWndred soon.'}</p>
       <div className='mt-8'><ViluAtlas locale={locale} galleries={galleries}/></div>
-      <PublishedDiveSitesList sites={sites} locale={locale} title={ru?'Другие дайв-сайты атолла Дхаалу':'More dive sites in Dhaalu Atoll'}/>
       <div className='mt-8 grid gap-7 lg:grid-cols-2'>
         {[
           {name:'Yuki Reef',depth:'5–35 m',boat:'~15 min',en:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.en,ru:maldivesGuideSites.find(s=>s.slug==='yuki-reef')!.ru},
@@ -95,7 +94,9 @@ export default function MaldivesExperience({ locale, galleries, sites }: { local
             <h4 className='mt-6 text-sm font-bold uppercase tracking-wider text-cyan-200'>{ru?'Фотогалерея':'Photo gallery'}</h4>{galleries[site.name]?.photos.length?<div className='mt-3 grid grid-cols-3 gap-2'>{galleries[site.name].photos.map(photo=><a key={photo.url} href={photo.url} target='_blank' rel='noopener noreferrer' className='relative z-[2] aspect-square overflow-hidden rounded-lg'><Image src={photo.url} alt={photo[ru?'altRu':'altEn']} unoptimized={photo.url.startsWith('https://')} fill sizes='(max-width: 768px) 30vw, 16vw' className='object-cover transition hover:scale-105'/></a>)}</div>:<div className='mt-3 text-sm text-cyan-100'>TO BE LOKAWNDRED</div>}
             <Link href={base+'/destinations/maldives/'+maldivesGuideSites.find(item=>item.name===site.name)!.slug} className='relative z-[2] mt-6 inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-semibold hover:bg-white/10'>{ru?'Подробнее о дайв-сайте':'View Full Dive-Site Guide'}<ArrowRight size={18}/></Link>
           </div></article>)}
-      </div><p className='mt-6 text-sm leading-6 text-slate-400'>{ru?'Данные взяты с предоставленных схем. Глубина дна не является рекомендуемой глубиной погружения; уточняйте условия у местного дайв-центра.':'Details are taken from the supplied site diagrams. The seabed depth is not a recommended dive depth; confirm conditions with the local dive centre.'}</p>
+      </div>
+      <PublishedDiveSitesList sites={sites} locale={locale} title={ru?'Другие дайв-сайты атолла Дхаалу':'More dive sites in Dhaalu Atoll'}/>
+      <p className='mt-6 text-sm leading-6 text-slate-400'>{ru?'Данные взяты с предоставленных схем. Глубина дна не является рекомендуемой глубиной погружения; уточняйте условия у местного дайв-центра.':'Details are taken from the supplied site diagrams. The seabed depth is not a recommended dive depth; confirm conditions with the local dive centre.'}</p>
     </section>
     <section id='dive-spots' className='mx-auto max-w-[1480px] px-6 py-16 md:px-10'>
       <p className='text-xs font-bold uppercase tracking-[.2em] text-cyan-200'>{ru ? 'ГИД ПО ДАЙВ-САЙТАМ' : 'DIVE DESTINATION GUIDE'}</p>
