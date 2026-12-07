@@ -1,6 +1,6 @@
 // src/lib/data/blogPostsRU.ts
 
-import { BlogPost } from './blogPosts'
+import type { BlogPost } from './blogPosts'
 
 export const blogPostsRU: BlogPost[] = [
   {
