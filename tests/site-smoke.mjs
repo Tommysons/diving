@@ -100,7 +100,12 @@ async function main() {
       await page.locator('[name=interest]').selectOption('Fun dives')
       await page.locator('[name=message]').fill('Testing a diving enquiry')
       await page.locator('button[type=submit]').click()
-      await page.locator('[role=status]').waitFor()
+      try {
+        await page.locator('[role=status]').waitFor()
+      } catch (error) {
+        const diagnostic = { viewport: size, language, url: page.url(), requestSent: !!enquiryPayload, alerts: await page.locator('[role=alert]').allTextContents(), invalidFields: await page.locator(':invalid').evaluateAll(fields => fields.map(field => field.getAttribute('name'))) }
+        throw new Error('Enquiry confirmation did not appear: ' + JSON.stringify(diagnostic), { cause: error })
+      }
       assert.equal(enquiryPayload.language, language)
       assert.match(enquiryPayload.message, /Destination: Maldives/)
       await page.unroute('**/api/contact')
