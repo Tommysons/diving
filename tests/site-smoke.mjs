@@ -50,6 +50,38 @@ async function main() {
   assert.equal(failedContact.status(), 502, 'contact reports simulated mail failure')
   await mongo.close()
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+  // Test the numbered map using only the CI-only local database, never a preview or production DB.
+  assert.equal(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017', 'map tests require local MongoDB')
+  assert.equal(process.env.MONGODB_DB, 'lokawndr_ci_test', 'map tests require the isolated CI database')
+  const mapMongo = new MongoClient('mongodb://127.0.0.1:27017')
+  await mapMongo.connect()
+  const publications = mapMongo.db('lokawndr_ci_test').collection('cms_publications')
+  const mapTestId = 'ci-map-site-1'
+  const mapText = { title:'Vilu House Reef CI Test',body:'Temporary map test',seo:'Test',excerpt:'Test',tags:[],current:'Slow',visibility:'10 m',boat:'5 min' }
+  await publications.insertOne({ sourceId:mapTestId, kind:'dive-site', schemaVersion:1, status:'published', slug:'vilu-house-reef',path:'/destinations/maldives/vilu-house-reef',country:'Maldives',destination:'Dhaalu Atoll',viluMapNumber:1,cover:'/images/generated/maldives-diving.webp',gallery:[],articleDate:'',reefDepth:{min:5,max:25},en:mapText,ru:{...mapText,title:'Тест Vilu House Reef'},updatedAt:new Date() })
+  const mapPage = await browser.newPage({ viewport:{width:1440,height:900} })
+  for (const [prefix,title] of [['','Vilu House Reef CI Test'],['/ru','Тест Vilu House Reef']]) {
+    assert.equal((await mapPage.goto(base+prefix+'/destinations/maldives', {waitUntil:'domcontentloaded'})).status(),200)
+    const marker = mapPage.getByRole('button',{name:'1. Vilu House Reef',exact:true}).first()
+    assert.equal(await marker.isEnabled(),true,`${prefix} published map marker is enabled`)
+    await marker.click()
+    const details = mapPage.locator('aside[aria-live=polite]').getByRole('heading',{name:title,exact:true})
+    await details.waitFor()
+    assert.equal(await details.count(),1,`${prefix} marker shows published details`)
+    assert.equal((await mapPage.goto(base+prefix+'/destinations/maldives/vilu-house-reef', {waitUntil:'domcontentloaded'})).status(),200,`${prefix} guide is published`)
+  }
+  await publications.updateOne({sourceId:mapTestId},{$set:{status:'unpublished'}})
+  for (const prefix of ['', '/ru']) {
+    assert.equal((await mapPage.goto(base+prefix+'/destinations/maldives/vilu-house-reef', {waitUntil:'domcontentloaded'})).status(),404,`${prefix} unpublished guide returns 404`)
+    await mapPage.goto(base+prefix+'/destinations/maldives', {waitUntil:'domcontentloaded'})
+    const marker = mapPage.getByRole('button',{name:'1. Vilu House Reef — coming soon',exact:true}).first()
+    assert.equal(await marker.isDisabled(),true,`${prefix} unpublished marker is disabled`)
+  }
+  const afterUnpublish=await api.get('/sitemap.xml')
+  assert.ok(!(await afterUnpublish.text()).includes('/destinations/maldives/vilu-house-reef'), 'unpublished guide is absent from sitemap')
+  await publications.deleteOne({sourceId:mapTestId})
+  await mapMongo.close()
+  await mapPage.close()
   for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     const page = await browser.newPage({ viewport: size })
     for (const [prefix, language] of [['', 'en'], ['/ru', 'ru']]) {
@@ -68,7 +100,12 @@ async function main() {
       await page.locator('[name=interest]').selectOption('Fun dives')
       await page.locator('[name=message]').fill('Testing a diving enquiry')
       await page.locator('button[type=submit]').click()
-      await page.locator('[role=status]').waitFor()
+      try {
+        await page.locator('[role=status]').waitFor()
+      } catch (error) {
+        const diagnostic = { viewport: size, language, url: page.url(), requestSent: !!enquiryPayload, alerts: await page.locator('[role=alert]').allTextContents(), invalidFields: await page.locator(':invalid').evaluateAll(fields => fields.map(field => field.getAttribute('name'))) }
+        throw new Error('Enquiry confirmation did not appear: ' + JSON.stringify(diagnostic), { cause: error })
+      }
       assert.equal(enquiryPayload.language, language)
       assert.match(enquiryPayload.message, /Destination: Maldives/)
       await page.unroute('**/api/contact')
