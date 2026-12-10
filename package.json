@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.8",
-    "@vercel/analytics": "^1.6.1",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/speed-insights": "^1.2.0",
     "clsx": "^2.1.1",
