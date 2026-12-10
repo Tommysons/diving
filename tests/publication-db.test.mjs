@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { MongoClient, ObjectId } from 'mongodb'
 import { savePublication, unpublishPublication } from '../src/lib/publicationOperations.ts'
+import { deleteContentDraft } from '../src/lib/deleteContentDraft.ts'
 
 test('publication storage protects map entries, images and published versions', async () => {
  assert.equal(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017', 'Only local CI MongoDB may be used')
@@ -32,8 +33,13 @@ test('publication storage protects map entries, images and published versions', 
   assert.equal(publicRow.en.body,'Edited English draft')
   assert.equal(publicRow.ru.body,'Изменённый русский текст')
   assert.deepEqual(publicRow.reefDepth,{min:7,max:28})
+  assert.equal(await deleteContentDraft(db,undefined,ids[0].toHexString()),'published','published content cannot be deleted')
+  assert.ok(await drafts.findOne({_id:ids[0]}))
   assert.equal((await unpublishPublication(db,undefined,ids[0].toHexString(),'dive-site')).ok,true)
   assert.equal((await published.findOne({sourceId:ids[0].toHexString()})).status,'unpublished')
+  assert.equal(await deleteContentDraft(db,undefined,ids[0].toHexString()),'deleted')
+  assert.equal(await drafts.findOne({_id:ids[0]}),null)
+  assert.equal(await published.findOne({sourceId:ids[0].toHexString()}),null)
  } finally {
   await published.deleteMany({sourceId:{$in:ids.map(id=>id.toHexString())}})
   await drafts.deleteMany({_id:{$in:ids}})

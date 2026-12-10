@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ObjectId } from 'mongodb'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
 import { containsMediaUrl } from '@/lib/mediaReferences'
+import { deleteContentDraft } from '@/lib/deleteContentDraft'
 
 export const dynamic = 'force-dynamic'
 const kinds = ['country','destination','dive-site','activity','dive-trip','blog','video','location']
@@ -55,12 +56,8 @@ export async function DELETE(req: NextRequest) {
   const {id} = await req.json()
   if(typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)) return NextResponse.json({error:'Invalid ID'},{status:400})
   try {
-   const result = await withMediaMutation(async (db, session) => {
-    if (await db.collection('cms_publications').findOne({sourceId:id.toLowerCase()}, {session})) return 'published'
-    const deleted=await db.collection('cms_drafts').deleteOne({_id:new ObjectId(id)}, {session})
-    return deleted.deletedCount ? 'deleted' : 'missing'
-   })
-   if(result==='published')return NextResponse.json({error:'This draft has a publication and cannot be deleted.'},{status:409})
+   const result = await withMediaMutation((db, session) => deleteContentDraft(db, session, id))
+   if(result==='published')return NextResponse.json({error:'Unpublish this content before deleting the draft.'},{status:409})
    if(result==='missing')return NextResponse.json({error:'Draft not found'},{status:404})
    return NextResponse.json({success:true})
   } catch { return NextResponse.json({error:'Unable to delete draft'},{status:503}) }
