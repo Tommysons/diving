@@ -50,6 +50,18 @@ async function main() {
   assert.equal(failedContact.status(), 502, 'contact reports simulated mail failure')
   await mongo.close()
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+
+  // Before React hydrates, the enquiry form must not submit personal details by GET.
+  const noJsContext = await browser.newContext({ javaScriptEnabled: false })
+  const noJsPage = await noJsContext.newPage()
+  for (const prefix of ['', '/ru']) {
+    await noJsPage.goto(base + prefix + '/plan-diving?destination=maldives')
+    const form = noJsPage.locator('form').filter({ has: noJsPage.locator('[name=experience]') })
+    assert.equal(await form.getAttribute('method'), 'post', 'unhydrated enquiry does not use GET')
+    assert.equal(await form.locator('button[type=submit]').isDisabled(), true, 'enquiry submit waits for hydration')
+  }
+  await noJsContext.close()
+
   // Test the numbered map using only the CI-only local database, never a preview or production DB.
   assert.equal(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017', 'map tests require local MongoDB')
   assert.equal(process.env.MONGODB_DB, 'lokawndr_ci_test', 'map tests require the isolated CI database')
