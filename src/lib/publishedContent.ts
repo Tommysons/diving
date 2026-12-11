@@ -26,3 +26,9 @@ export async function allBlogPosts(locale: 'en' | 'ru', allowStaticFallback = fa
 export async function publishedDiveAt(path: string): Promise<PublicationSnapshot | undefined> {
  return (await publishedContent('dive-site')).find(item => item.path === path)
 }
+
+export async function publishedTrips() {
+  const db = (await clientPromise).db(process.env.MONGODB_DB || 'scuba_booking')
+  const rows = await db.collection('cms_publications').find({ kind: 'dive-trip', status: 'published', schemaVersion: 1 }).sort({ updatedAt: -1 }).limit(1000).toArray()
+  return rows.map(row => ({ ...row, _id: undefined })) as unknown as import('./tripPublishing').TripSnapshot[]
+}

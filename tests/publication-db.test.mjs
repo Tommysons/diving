@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { MongoClient, ObjectId } from 'mongodb'
 import { savePublication, unpublishPublication } from '../src/lib/publicationOperations.ts'
+import { deleteContentDraft } from '../src/lib/deleteContentDraft.ts'
 
 test('publication storage protects map entries, images and published versions', async () => {
  assert.equal(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017', 'Only local CI MongoDB may be used')
@@ -9,10 +10,26 @@ test('publication storage protects map entries, images and published versions', 
  const client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
  await client.connect()
  const db = client.db('lokawndr_ci_test'), drafts = db.collection('cms_drafts'), published = db.collection('cms_publications'), media = db.collection('media_library')
- const ids = Array.from({length:5},()=>new ObjectId()), mediaId = new ObjectId()
+ const ids = Array.from({length:8},()=>new ObjectId()), mediaId = new ObjectId()
  const site = {kind:'dive-site',titleEn:'Vilu House Reef',titleRu:'Риф Vilu House',bodyEn:'Original English',bodyRu:'Русский текст',seoEn:'English SEO',seoRu:'Русское SEO',slug:'vilu-house-reef',country:'Maldives',destination:'Dhaalu Atoll',viluMapNumber:'1',reefDepthMin:'5',reefDepthMax:'25',current:'Slow',currentRu:'Слабое',visibility:'10 m',visibilityRu:'10 м',mediaUrl:'/images/test.webp'}
  try {
   await drafts.insertMany([{_id:ids[0],...site},{_id:ids[1],...site},{_id:ids[2],...site,slug:'udhdhoo-reef',viluMapNumber:'4'},{_id:ids[3],...site,slug:'velavaru-thila',viluMapNumber:'5'},{_id:ids[4],...site,slug:'alika-reef',viluMapNumber:'2',mediaUrl:'https://example.com/deleted.webp'}])
+  const trip = {kind:'dive-trip',slug:'ci-test-trip',titleEn:'Test trip',titleRu:'Тестовая поездка',bodyEn:'Original trip',bodyRu:'Тест поездки',seoEn:'Test',seoRu:'Тест',country:'Maldives',destination:'South Ari',mediaUrl:'/images/test.webp',nights:'7',currency:'USD',doublePrice:'100',inclusionsEn:'Dives',inclusionsRu:'Погружения'}
+  await drafts.insertMany([{_id:ids[5],...trip},{_id:ids[6],...trip,slug:'maldives-mahibadhoo'},{_id:ids[7],...trip}])
+  assert.equal((await savePublication(db,undefined,ids[6].toHexString(),'dive-trip')).ok,false,'existing trip address is protected')
+  assert.equal((await savePublication(db,undefined,ids[5].toHexString(),'dive-trip')).ok,true)
+  let publicTrip=await published.findOne({sourceId:ids[5].toHexString()})
+  assert.equal(publicTrip.en.body,'Original trip')
+  assert.equal(publicTrip.ru.inclusions,'Погружения')
+  assert.equal((await savePublication(db,undefined,ids[7].toHexString(),'dive-trip')).ok,false,'duplicate trip address is protected')
+  await drafts.updateOne({_id:ids[5]},{$set:{bodyEn:'Updated trip',bodyRu:'Обновлённая поездка'}})
+  assert.equal((await published.findOne({sourceId:ids[5].toHexString()})).en.body,'Original trip','draft changes are private')
+  assert.equal((await savePublication(db,undefined,ids[5].toHexString(),'dive-trip')).ok,true)
+  publicTrip=await published.findOne({sourceId:ids[5].toHexString()})
+  assert.equal(publicTrip.en.body,'Updated trip')
+  assert.equal(publicTrip.ru.body,'Обновлённая поездка')
+  assert.equal((await unpublishPublication(db,undefined,ids[5].toHexString(),'dive-trip')).ok,true)
+  assert.equal((await published.findOne({sourceId:ids[5].toHexString()})).status,'unpublished')
   let result = await savePublication(db, undefined, ids[0].toHexString(), 'dive-site')
   assert.equal(result.ok,true)
   let publicRow = await published.findOne({sourceId:ids[0].toHexString()})
@@ -32,8 +49,13 @@ test('publication storage protects map entries, images and published versions', 
   assert.equal(publicRow.en.body,'Edited English draft')
   assert.equal(publicRow.ru.body,'Изменённый русский текст')
   assert.deepEqual(publicRow.reefDepth,{min:7,max:28})
+  assert.equal(await deleteContentDraft(db,undefined,ids[0].toHexString()),'published','published content cannot be deleted')
+  assert.ok(await drafts.findOne({_id:ids[0]}))
   assert.equal((await unpublishPublication(db,undefined,ids[0].toHexString(),'dive-site')).ok,true)
   assert.equal((await published.findOne({sourceId:ids[0].toHexString()})).status,'unpublished')
+  assert.equal(await deleteContentDraft(db,undefined,ids[0].toHexString()),'deleted')
+  assert.equal(await drafts.findOne({_id:ids[0]}),null)
+  assert.equal(await published.findOne({sourceId:ids[0].toHexString()}),null)
  } finally {
   await published.deleteMany({sourceId:{$in:ids.map(id=>id.toHexString())}})
   await drafts.deleteMany({_id:{$in:ids}})

@@ -50,6 +50,18 @@ async function main() {
   assert.equal(failedContact.status(), 502, 'contact reports simulated mail failure')
   await mongo.close()
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+
+  // Before React hydrates, the enquiry form must not submit personal details by GET.
+  const noJsContext = await browser.newContext({ javaScriptEnabled: false })
+  const noJsPage = await noJsContext.newPage()
+  for (const prefix of ['', '/ru']) {
+    await noJsPage.goto(base + prefix + '/plan-diving?destination=maldives')
+    const form = noJsPage.locator('form').filter({ has: noJsPage.locator('[name=experience]') })
+    assert.equal(await form.getAttribute('method'), 'post', 'unhydrated enquiry does not use GET')
+    assert.equal(await form.locator('button[type=submit]').isDisabled(), true, 'enquiry submit waits for hydration')
+  }
+  await noJsContext.close()
+
   // Test the numbered map using only the CI-only local database, never a preview or production DB.
   assert.equal(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017', 'map tests require local MongoDB')
   assert.equal(process.env.MONGODB_DB, 'lokawndr_ci_test', 'map tests require the isolated CI database')
@@ -79,6 +91,27 @@ async function main() {
   }
   const afterUnpublish=await api.get('/sitemap.xml')
   assert.ok(!(await afterUnpublish.text()).includes('/destinations/maldives/vilu-house-reef'), 'unpublished guide is absent from sitemap')
+  // Test trip discovery and unpublishing using only synthetic CI data.
+  const tripId='ci-trip-site-1', tripPath='/dive-trips/ci-test-trip'
+  const tripText={title:'Temporary trip',body:'Temporary trip description',seo:'Test trip',stay:'',meals:'',inclusions:'',extras:'',itinerary:'',faq:''}
+  await publications.insertOne({sourceId:tripId,kind:'dive-trip',schemaVersion:1,status:'published',slug:'ci-test-trip',path:tripPath,country:'Maldives',destination:'South Ari',cover:'/images/generated/maldives-diving.webp',gallery:[],stayGallery:[],stayCover:'',nights:'7',dives:'14',capacity:'22',dates:'',currency:'USD',price:'',singlePrice:'',doublePrice:'100',en:tripText,ru:{...tripText,title:'Тестовая поездка'},updatedAt:new Date()})
+  for (const [prefix,title] of [['','Temporary trip'],['/ru','Тестовая поездка']]) {
+    assert.equal((await mapPage.goto(base+prefix+tripPath,{waitUntil:'domcontentloaded'})).status(),200,`${prefix} trip page`)
+    assert.equal(await mapPage.getByRole('heading',{name:title,exact:true}).count(),1)
+    await mapPage.goto(base+prefix+'/dive-trips',{waitUntil:'domcontentloaded'})
+    assert.equal(await mapPage.getByRole('heading',{name:title,exact:true}).count(),1,`${prefix} trip listing`)
+  }
+  const tripSitemap=await (await api.get('/sitemap.xml')).text()
+  assert.ok(tripSitemap.includes('<loc>https://lokawndr.com'+tripPath+'</loc>'))
+  assert.ok(tripSitemap.includes('<loc>https://lokawndr.com/ru'+tripPath+'</loc>'))
+  await publications.updateOne({sourceId:tripId},{$set:{status:'unpublished'}})
+  for (const prefix of ['', '/ru']) {
+    assert.equal((await mapPage.goto(base+prefix+tripPath,{waitUntil:'domcontentloaded'})).status(),404,`${prefix} unpublished trip`)
+    await mapPage.goto(base+prefix+'/dive-trips',{waitUntil:'domcontentloaded'})
+    assert.equal(await mapPage.getByRole('heading',{name:prefix?'Тестовая поездка':'Temporary trip',exact:true}).count(),0)
+  }
+  assert.ok(!(await (await api.get('/sitemap.xml')).text()).includes(tripPath))
+  await publications.deleteOne({sourceId:tripId})
   await publications.deleteOne({sourceId:mapTestId})
   await mapMongo.close()
   await mapPage.close()
