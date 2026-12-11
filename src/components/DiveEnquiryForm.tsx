@@ -7,7 +7,7 @@ type Locale = 'en' | 'ru'
 const subscribeReady = () => () => {}
 const clientReady = () => true
 const serverReady = () => false
-export default function DiveEnquiryForm({ locale, initialDestination }: { locale: Locale; initialDestination?: string }) {
+export default function DiveEnquiryForm({ locale, initialDestination, initialTrip }: { locale: Locale; initialDestination?: string; initialTrip?: string }) {
   const ru = locale === 'ru'
   const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady)
   const [sending, setSending] = useState(false)
@@ -22,6 +22,7 @@ export default function DiveEnquiryForm({ locale, initialDestination }: { locale
     const destination = get('destination')
     const message = [
       `Destination: ${destination}`,
+      ...(initialTrip ? [`Trip: ${initialTrip}`] : []),
       `Travel dates: ${get('dates') || 'Not specified'}`,
       `Divers: ${get('divers')}`,
       `Non-divers: ${get('nonDivers') || '0'}`,
@@ -47,6 +48,7 @@ export default function DiveEnquiryForm({ locale, initialDestination }: { locale
   return <div className={'w-full max-w-2xl '+formCard}>
     <h1 className={formHeading}>{ru ? 'Спланируйте своё погружение' : 'Plan your diving'}</h1>
     <p className={formIntro}>{ru ? 'Расскажите мне о своих планах, и я помогу разобраться в возможных вариантах. Наличие мест и условия зависят от подтверждения партнёра; отправка запроса не является бронированием.' : 'Tell me about your plans and I’ll help you explore possible options. Availability and arrangements depend on partner confirmation; sending an enquiry does not make a booking.'}</p>
+    {initialTrip && <p className='mb-4 text-sm text-slate-700'>{ru ? 'Запрос о поездке' : 'Enquiry about trip'}: {initialTrip}</p>}
     {sent ? <p role='status' className='rounded-xl bg-cyan-50 p-4 text-[#073044]'>{status}</p> : <form method='post' action='/api/contact' onSubmit={submit} className='space-y-5'>
       <label className={formLabel}>{ru?'Имя':'Name'}<input required minLength={2} maxLength={200} autoComplete='name' name='name' className={formInput}/></label>
       <label className={formLabel}>{ru?'Электронная почта':'Email'}<input required maxLength={254} type='email' autoComplete='email' name='email' className={formInput}/></label>

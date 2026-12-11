@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
  if (!isolated()) return NextResponse.json({ error: 'Publishing requires the isolated preview database lokawndr_content_preview.' }, { status: 503 })
  let body: { id?: unknown; kind?: unknown; action?: unknown }
  try { body = await request.json() } catch { return NextResponse.json({ error: 'Invalid request' }, { status: 400 }) }
- if (typeof body.id !== 'string' || (body.kind !== 'blog' && body.kind !== 'dive-site') || (body.action !== 'publish' && body.action !== 'unpublish')) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+ if (typeof body.id !== 'string' || (body.kind !== 'blog' && body.kind !== 'dive-site' && body.kind !== 'dive-trip') || (body.action !== 'publish' && body.action !== 'unpublish')) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
  try {
   const result = body.action === 'publish' ? await savePublicationSnapshot(body.id, body.kind) : await unpublishSnapshot(body.id, body.kind)
   return NextResponse.json(result, { status: result.ok ? 200 : 400, headers: { 'Cache-Control': 'no-store' } })
