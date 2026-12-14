@@ -15,6 +15,10 @@ test('trip snapshots reject incomplete translations, unsafe images and invalid p
  assert.equal(result.snapshot,null)
  assert.ok(result.errors.length >= 4)
 })
-test('unsupported video cannot silently disappear from a published trip', () => {
- assert.equal(tripSnapshot({...trip,videoGallery:'https://example.com/test.mp4'}).snapshot,null)
+test('direct videos are retained and unsafe video URLs are rejected', () => {
+ const result = tripSnapshot({...trip,videoGallery:'https://example.com/dive.mp4\n/videos/reef.webm'})
+ assert.deepEqual(result.snapshot.videoGallery,['https://example.com/dive.mp4','/videos/reef.webm'])
+ for (const url of ['javascript:alert(1)', '//evil.example/test.mp4', 'http://example.com/test.mp4', 'https://example.com/watch?v=1', 'https://user:pass@example.com/video.mp4']) {
+  assert.equal(tripSnapshot({...trip,videoGallery:url}).snapshot,null, url)
+ }
 })
