@@ -33,8 +33,10 @@ jobs:
       - run: npm ci
       - name: Test enquiry updates and deletion against isolated MongoDB
         run: node --experimental-strip-types --test tests/enquiry-db.test.mjs tests/publication-db.test.mjs
-      - run: npm install --no-save --package-lock=false --save-exact playwright@1.56.1 @typescript-eslint/parser@8.74.0
+      - run: npm install --no-save --package-lock=false --save-exact playwright@1.56.1 @typescript-eslint/parser@8.74.0 esbuild@0.25.12
       - run: npx playwright install --with-deps chromium
+      - name: Test blog image upload with simulated storage
+        run: node tests/blog-upload-ui.mjs
       - name: Build with isolated services
         run: NODE_OPTIONS="--require=$PWD/tests/mock-external-fetch.cjs" npm run build
       - name: Start isolated server
