@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import { optimizeImage } from '@/lib/optimizeImage'
 import {useCallback,useEffect,useState,useRef} from 'react'
 type Media={_id:string;name:string;url:string;country:string;destination:string;activity:string;altEn:string;altRu:string;bytes:number;location?:string;locationSlug?:string;locationType?:string}
 type Options={countries:string[];destinations:{country:string;name:string}[];activities:{name:string;locationLabel:string}[];locations:{country:string;destination:string;activity:string;name:string;slug:string}[]}
@@ -8,22 +9,7 @@ const unique=(a:string[])=>[...new Set(a.filter(Boolean))].sort()
 const fields=['name','country','destination','activity','altEn','altRu'] as const
 const labels=['Image name','Country','Destination','Activity','English alternative text','Russian alternative text']
 const input='w-full rounded-lg border border-white/20 bg-[#0b3045] p-3 text-white'
-async function optimize(file:File){
- if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Choose a JPEG, PNG or WebP image under 25 MB.')
- const image=await createImageBitmap(file)
- try{
- const ratio=Math.min(1,1920/Math.max(image.width,image.height))
- const canvas=document.createElement('canvas')
- canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio))
- const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image processing unavailable')
- ctx.drawImage(image,0,0,canvas.width,canvas.height)
- for(const quality of [.8,.7,.6,.5]){
- const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',quality))
- if(blob?.type==='image/webp'&&blob.size<=2*1024*1024)return blob
- }
- throw Error('Unable to compress image below 2 MB.')
- }finally{image.close()}
-}
+
 export default function AdminMedia(){
  const [originals,setOriginals]=useState<{id:string;url:string;altEn:string}[]>([])
  const [publishedPhotos,setPublishedPhotos]=useState<Record<string,{url:string;altEn:string}>>({})
@@ -138,7 +124,7 @@ export default function AdminMedia(){
  for(const [index,file] of files.entries()){
   try{
    setNotice(`Processing ${index+1} of ${files.length}: ${file.name}`)
-   const blob=await optimize(file)
+   const blob=await optimizeImage(file)
    const data=new FormData();data.append('image',blob,'image.webp')
    ;[...fields,'location','locationSlug','locationType'].forEach(k=>data.append(k,k==='name'&&files.length>1?fileNames[index].trim():form[k]||''))
    const r=await fetch('/api/dashboard/media',{method:'POST',body:data})
