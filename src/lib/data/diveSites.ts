@@ -37,9 +37,9 @@ export const diveSites: DiveSite[] = [
     name: 'Chumphon Pinnacle',
     shortDescription:
       'Iconic deep pinnacle with Barracuda Rock and pelagic life.',
-    longDescription: `Chumphon Pinnacle is widely regarded as Koh Tao's best dive site. It is one huge pinnacle that starts from 30m, and goes up to 14m. There is a separate smaller pinnacle, Barracuda Rock, which is also definitely worth a visit.`,
+    longDescription: `Chumphon Pinnacle is a deep offshore dive site with a main granite pinnacle and smaller formations, including Barracuda Rock. Depths vary across the site; the displayed range is approximate. Confirm conditions and your dive plan with a local dive centre.`,
     thingsToSee: [
-      'Whale shark',
+      'Whale shark (occasional sighting)',
       'Giant grouper',
       'Great barracuda',
       'Lionfish',
@@ -55,7 +55,7 @@ export const diveSites: DiveSite[] = [
       '/images/dive-sites/cpn/cpn6.webp',
       '/images/dive-sites/cpn/cpn-map.jpg',
     ],
-    depth: '12–35m',
+    depth: 'Approx. 12–35 m',
     current: 'Moderate to strong',
     visibility: '10–30m',
     bestSeason: ['March', 'April', 'May', 'June'],
@@ -70,9 +70,9 @@ export const diveSites: DiveSite[] = [
     longDescription: `Southwest Pinnacle is another fantastic deep dive site that comes highly recommended. It consists of the main pinnacle, which is surrounded by many smaller rock formations.`,
     thingsToSee: [
       'Giant grouper',
-      "Bryde's whale",
+      "Bryde's whale (occasional sighting)",
       'Great barracuda',
-      'Whale shark',
+      'Whale shark (occasional sighting)',
       'Strapweed filefish',
     ],
     imageUrl: '/images/dive-sites/sw/sw1.webp',
@@ -179,11 +179,7 @@ export const diveSites: DiveSite[] = [
     side: 'West',
     name: 'Sattakut - Shipwreck',
     shortDescription: 'HTMS Sattakut wreck south of Hin Pee Wee.',
-    longDescription: `The HTMS Sattakut was sunk in June 2011, and has quicly became one of the islands most popular dive spots. 
-    Originally launched in 1944, this impressive battleship was commissioned by the U.S Navy and used in the occupation of Japanese islands during WW2.
-    Almost 50m in lenght, Sattakut boasts two large canon guns and has many swimthroughs & penetration possibilities - for Wreck Speciality & Tech courses only!
-    Located just south of Hin Pee Wee, the wreck lies between 22m - 30m so is only available to Advanced divers or above. 
-    This site should not be missed during your stay on Koh Tao.`,
+    longDescription: `HTMS Sattakut was sunk off Koh Tao in June 2011 to create an artificial reef. The former naval vessel lies south of Hin Pee Wee, with the wheelhouse at approximately 18 m and the seabed around 30 m. Explore the wreck from the outside within your training and experience. Entering enclosed spaces requires appropriate specialist wreck training, equipment and planning. Confirm depth and conditions with a local dive centre.`,
     imageUrl: '/images/dive-sites/sattakut/sattakut1.webp',
     extraImages: [
       '/images/dive-sites/sattakut/sattakut2.webp',
@@ -192,7 +188,7 @@ export const diveSites: DiveSite[] = [
       '/images/dive-sites/sattakut/sattakut5.webp',
       '/images/dive-sites/sattakut/sattakut6.webp',
     ],
-    depth: 'Check locally',
+    depth: 'Approx. 18–30 m',
     current: 'Moderate',
     visibility: '10–20m',
     bestSeason: ['All year'],
@@ -432,9 +428,9 @@ export const diveSitesRU: DiveSite[] = [
     name: 'Чумпхон Пиннакл',
     shortDescription:
       'Знаменитая глубокая подводная скала рядом с Barracuda Rock, где можно встретить пелагических обитателей.',
-    longDescription: `Чумпхон Пиннакл — одно из самых известных мест для дайвинга на Ко Тао. Большая подводная скала поднимается с глубины около 30 м до 14 м. Рядом находится отдельная скала поменьше — Barracuda Rock.`,
+    longDescription: `Чумпхон Пиннакл — глубокий дайв-сайт в открытом море с основной гранитной скалой и небольшими образованиями, включая Barracuda Rock. Глубина в разных частях сайта различается; указанный диапазон приблизительный. Обсудите условия и план погружения с местным дайв-центром.`,
     thingsToSee: [
-      'Китовая акула',
+      'Китовая акула (редкая встреча)',
       'Гигантский групер',
       'Большая барракуда',
       'Крылатки',
@@ -450,7 +446,7 @@ export const diveSitesRU: DiveSite[] = [
       '/images/dive-sites/cpn/cpn6.webp',
       '/images/dive-sites/cpn/cpn-map.jpg',
     ],
-    depth: '12–35м',
+    depth: 'Примерно 12–35 м',
     current: 'Среднее-сильное',
     visibility: '10–30м',
     bestSeason: ['Март', 'Апрель', 'Май', 'Июнь'],
@@ -465,9 +461,9 @@ export const diveSitesRU: DiveSite[] = [
     longDescription: `Юго-Западный Пиннакл — глубокий дайв-сайт с основной подводной скалой, которую окружают многочисленные скальные образования поменьше.`,
     thingsToSee: [
       'Гигантский групер',
-      'Кит Брайда',
+      'Кит Брайда (редкая встреча)',
       'Большая барракуда',
-      'Китовая акула',
+      'Китовая акула (редкая встреча)',
       'Рыба-единорог',
     ],
     imageUrl: '/images/dive-sites/sw/sw1.webp',
@@ -573,11 +569,7 @@ export const diveSitesRU: DiveSite[] = [
     side: 'West',
     name: 'Затонувший корабль Sattakut',
     shortDescription: 'Затонувший корабль HTMS Sattakut к югу от Hin Pee Wee.',
-    longDescription: `Корабль HTMS Sattakut был затоплен в июне 2011 года и очень быстро стал одним из самых популярных дайв-сайтов острова.
-  Первоначально спущенный на воду в 1944 году, этот впечатляющий военный корабль был построен для ВМС США и использовался во время Второй мировой войны при оккупации японских островов.
-  Протяжённостью почти 50 метров, Sattakut оснащён двумя крупными пушками и предлагает множество проходов и возможностей для проникновения внутрь — только для курсов Wreck Specialty и технического дайвинга!
-  Расположенный к югу от Hin Pee Wee, затонувший корабль лежит на глубине от 22 до 30 метров, поэтому доступен только для дайверов уровня Advanced и выше.
-  Этот дайв-сайт обязательно стоит посетить во время вашего пребывания на Ко Тао.`,
+    longDescription: `HTMS Sattakut был затоплен у Ко Тао в июне 2011 года для создания искусственного рифа. Бывший военный корабль находится к югу от Hin Pee Wee: рубка расположена примерно на глубине 18 м, а дно — около 30 м. Осматривайте корабль снаружи в пределах своей подготовки и опыта. Проникновение в закрытые помещения требует специальной подготовки, снаряжения и планирования. Уточните глубину и условия в местном дайв-центре.`,
     imageUrl: '/images/dive-sites/sattakut/sattakut1.webp',
     extraImages: [
       '/images/dive-sites/sattakut/sattakut2.webp',
@@ -586,7 +578,7 @@ export const diveSitesRU: DiveSite[] = [
       '/images/dive-sites/sattakut/sattakut5.webp',
       '/images/dive-sites/sattakut/sattakut6.webp',
     ],
-    depth: 'Уточняйте',
+    depth: 'Примерно 18–30 м',
     current: 'Умеренное',
     visibility: '10–20m',
     bestSeason: ['Круглый год'],
