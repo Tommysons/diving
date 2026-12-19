@@ -10,6 +10,9 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import KohTaoAtlas from '@/components/KohTaoAtlas'
 
+// Keep the translated teaser cards ready for a future Thailand update.
+const SHOW_UPCOMING_DIVE_DESTINATIONS = false
+
 export default function ThailandExperience({ locale,galleries,sites }: { locale: 'en' | 'ru'; galleries:PublicGalleryMap; sites:PublicationSnapshot[] }) {
  const ru=locale==='ru', base=ru?'/ru':''
  const t=ru?{
@@ -100,16 +103,18 @@ export default function ThailandExperience({ locale,galleries,sites }: { locale:
     </div>
     <p className='mt-5 text-sm text-slate-400'>{t.credit} <a href='https://www.instagram.com/kakadong123/' target='_blank' rel='noopener noreferrer' className='underline'>@kakadong123</a>.</p>
    </div>
-   <h3 className='mt-12 text-2xl font-bold'>{t.other}</h3>
-   <div className='mt-6 grid gap-5 md:grid-cols-2'>
-    {spots.map((spot,i)=><article key={spot.name} className='rounded-2xl border border-white/15 bg-white/[.06] p-7'>
-     <span className='inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-200'>{i%2===0?<Waves size={17}/>:<Fish size={17}/>} {spot.tag}</span>
-     <h4 className='mt-3 text-2xl font-bold'>{spot.name}</h4>
-     <p className='mt-3 leading-7 text-slate-200'>{spot.body}</p>
-    </article>)}
-   </div>
+   {SHOW_UPCOMING_DIVE_DESTINATIONS && <>
+    <h3 className='mt-12 text-2xl font-bold'>{t.other}</h3>
+    <div className='mt-6 grid gap-5 md:grid-cols-2'>
+     {spots.map((spot,i)=><article key={spot.name} className='rounded-2xl border border-white/15 bg-white/[.06] p-7'>
+      <span className='inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-200'>{i%2===0?<Waves size={17}/>:<Fish size={17}/>} {spot.tag}</span>
+      <h4 className='mt-3 text-2xl font-bold'>{spot.name}</h4>
+      <p className='mt-3 leading-7 text-slate-200'>{spot.body}</p>
+     </article>)}
+    </div>
+   </>}
    <p className='mt-7 text-sm leading-6 text-slate-400'>{t.safety}</p>
-   <p className='mt-4 text-sm text-cyan-100'>{t.sources}: <a href='https://www.padi.com/dive-site/thailand/southwest-pinnacle/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Southwest Pinnacle</a> · <a href='https://www.padi.com/dive-site/thailand/chumphon-pinnacle-2/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Chumphon Pinnacle</a> · <a href='https://www.padi.com/dive-site/thailand/richelieu-rock-3/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Richelieu Rock</a></p>
+   <p className='mt-4 text-sm text-cyan-100'>{t.sources}: <a href='https://www.padi.com/dive-site/thailand/southwest-pinnacle/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Southwest Pinnacle</a> · <a href='https://www.padi.com/dive-site/thailand/chumphon-pinnacle-2/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Chumphon Pinnacle</a>{SHOW_UPCOMING_DIVE_DESTINATIONS && <> · <a href='https://www.padi.com/dive-site/thailand/richelieu-rock-3/' target='_blank' rel='noopener noreferrer' className='underline'>PADI Richelieu Rock</a></>}</p>
   </section>
      <section aria-labelledby='koh-tao-planning' className='mx-auto max-w-[1480px] px-6 py-12 md:px-10'>
     <div className='rounded-3xl border border-cyan-200/20 bg-[#0a3c50] p-7 md:p-10'>
