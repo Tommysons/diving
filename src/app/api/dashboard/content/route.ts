@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { bookingDb, requireAdmin } from '@/lib/adminBookings'
 import { containsMediaUrl } from '@/lib/mediaReferences'
 import { deleteContentDraft } from '@/lib/deleteContentDraft'
+import { DIVE_FAQ_COUNT } from '@/lib/contentPublishing'
 
 export const dynamic = 'force-dynamic'
 const kinds = ['country','destination','dive-site','activity','dive-trip','blog','video','location']
@@ -21,7 +22,8 @@ export async function POST(req: NextRequest) {
   const b = await req.json()
   if (!kinds.includes(b.kind) || typeof b.titleEn !== 'string' || !b.titleEn.trim() || typeof b.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.slug)) return NextResponse.json({error:'Valid English title, type and slug required'},{status:400})
   const values: Record<string,string> = {}
-  for (const key of fields) {
+  const faqFields = Array.from({ length: DIVE_FAQ_COUNT }, (_, index) => ['QuestionEn','AnswerEn','QuestionRu','AnswerRu'].map(suffix => `faq${index + 1}${suffix}`)).flat()
+  for (const key of [...fields, ...faqFields]) {
     if (b[key] !== undefined && (typeof b[key] !== 'string' || b[key].length > 30000)) return NextResponse.json({error:'Invalid field: '+key},{status:400})
     values[key] = (b[key] || '').trim()
   }

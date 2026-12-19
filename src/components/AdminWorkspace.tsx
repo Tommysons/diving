@@ -13,7 +13,7 @@ import BlogCoverUpload from '@/components/BlogCoverUpload'
 import PublicationButton from '@/components/PublicationButton'
 import { maldivesSites, viluMapEntry } from '@/lib/data/viluMap'
 import { publishedMaldivesGuideSites } from '@/lib/data/maldivesGuides'
-import { validateForPublication } from '@/lib/contentPublishing'
+import { DIVE_FAQ_COUNT, validateForPublication } from '@/lib/contentPublishing'
 import { tripSnapshot } from '@/lib/tripPublishing'
 
 const sections = [['bookings','Bookings'],['enquiries','Diving enquiries'],['country','Countries'],['destination','Destinations'],['dive-site','Dive sites'],['activity','Activities'],['location','Locations'],['dive-trip','Dive trips'],['blog','Blog posts'],['video','YouTube videos'],['seo','SEO & Indexing'],['media','Media Library']] as const
@@ -179,6 +179,10 @@ export default function AdminWorkspace() {
  {gallery.map((url,i)=><div key={i} className='flex flex-wrap items-center gap-2 rounded-lg border border-white/15 p-2'><input aria-label={'Photo '+(i+1)+' URL'} className={input} value={url} onChange={e=>{const items=[...gallery];items[i]=e.target.value;updateGallery(items,form.mediaUrl===url?e.target.value:undefined)}}/><button type='button' onClick={()=>updateGallery(gallery,url)} className='rounded border border-white/30 px-2 py-1'>{(form.mediaUrl||gallery[0])===url?'Cover selected':'Set cover'}</button><button type='button' disabled={i===0} onClick={()=>{const a=[...gallery];[a[i-1],a[i]]=[a[i],a[i-1]];updateGallery(a)}}>Move up</button><button type='button' disabled={i===gallery.length-1} onClick={()=>{const a=[...gallery];[a[i+1],a[i]]=[a[i],a[i+1]];updateGallery(a)}}>Move down</button><button type='button' onClick={()=>updateGallery(gallery.filter((_,j)=>i!==j))} className='text-red-200'>Remove</button></div>)}
  <label className='block text-sm'>Add photo URL<input className={input} placeholder='https://… or /images/…' value={form.newPhoto||''} onChange={e=>change('newPhoto',e.target.value)}/></label>
  <button type='button' disabled={!form.newPhoto?.trim()} className='rounded-lg border border-white/30 px-4 py-2' onClick={()=>{const a=[...gallery,form.newPhoto.trim()];setForm({...form,newPhoto:'',gallery:a.join('\n'),mediaUrl:form.mediaUrl||a[0]})}}>Add photo</button>
+ </fieldset>
+ <fieldset className='space-y-4 rounded-xl border border-white/15 p-4 sm:col-span-2'><legend className='px-2 font-semibold'>Dive planning questions (optional)</legend>
+ <p className='text-sm text-slate-300'>Add up to three questions and answers in both languages. Complete all four fields for each question before publishing.</p>
+ {Array.from({length:DIVE_FAQ_COUNT},(_,index)=><div key={index} className='grid gap-3 rounded-xl border border-white/10 p-3 sm:grid-cols-2'><h3 className='font-semibold sm:col-span-2'>Question {index+1}</h3>{(['En','Ru'] as const).map(language=><div key={language} className='space-y-3'><label className='block text-sm'>Question ({language==='En'?'English':'Russian'})<input className={input} value={form[`faq${index+1}Question${language}`]||''} onChange={e=>change(`faq${index+1}Question${language}`,e.target.value)}/></label><label className='block text-sm'>Answer ({language==='En'?'English':'Russian'})<textarea rows={3} className={input} value={form[`faq${index+1}Answer${language}`]||''} onChange={e=>change(`faq${index+1}Answer${language}`,e.target.value)}/></label></div>)}</div>)}
  </fieldset>
  {diveGroups.slice(2).map(group=><fieldset key={group.title} className='grid gap-4 rounded-xl border border-white/15 p-4 sm:col-span-2 sm:grid-cols-2'><legend className='px-2 font-semibold'>{group.title}</legend>{group.fields.map(field)}</fieldset>)}
  </>: (section==='video'?['youtubeUrl','titleEn','titleRu','slug','bodyEn','bodyRu','country','uploadDate','duration']: [...common,...(extras[section]||[])]).map(field)}

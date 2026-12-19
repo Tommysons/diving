@@ -39,6 +39,19 @@ test('publication snapshots retain separate language content and stable reef dep
  assert.equal(publicationSnapshot('dive-site', { ...site, reefDepthMin: '30' }).snapshot, null)
 })
 
+test('optional dive planning questions require both languages and survive publication', async () => {
+ const { publicationSnapshot } = await import('../src/lib/contentPublishing.ts')
+ const questions = {faq1QuestionEn:'What is the depth?', faq1AnswerEn:'5–25 m', faq1QuestionRu:'Какая глубина?', faq1AnswerRu:'5–25 м', faq3QuestionEn:'What is the current?', faq3AnswerEn:'Slow to strong', faq3QuestionRu:'Какое течение?', faq3AnswerRu:'От слабого до сильного'}
+ const incomplete = {...site, ...questions, faq1AnswerRu:''}
+ assert.ok(validateForPublication('dive-site', incomplete).some(error => error.includes('question 1')))
+ assert.equal(publicationSnapshot('dive-site', incomplete).snapshot, null)
+ const result = publicationSnapshot('dive-site', {...site, ...questions})
+ assert.deepEqual(result.errors, [])
+ assert.deepEqual(result.snapshot.en.faqs, [{question:'What is the depth?',answer:'5–25 m'},{question:'What is the current?',answer:'Slow to strong'}])
+ assert.deepEqual(result.snapshot.ru.faqs, [{question:'Какая глубина?',answer:'5–25 м'},{question:'Какое течение?',answer:'От слабого до сильного'}])
+ assert.deepEqual(publicationSnapshot('dive-site', site).snapshot.en.faqs, [])
+})
+
 test('dive-site templates reject locations they would mislabel', () => {
  assert.ok(validateForPublication('dive-site', { ...site, destination:'South Ari Atoll' }).some(error => error.includes('templates')))
  assert.deepEqual(validateForPublication('dive-site', { ...site, country:'Thailand', destination:'Koh Tao' }), [])
