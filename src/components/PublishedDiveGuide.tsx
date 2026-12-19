@@ -7,7 +7,7 @@ export default function PublishedDiveGuide({ content, locale }: { content: Publi
  const depth = content.reefDepth ? `${content.reefDepth.min}–${content.reefDepth.max} ${ru ? 'м' : 'm'}` : (ru ? 'Уточняйте' : 'Check locally')
  const guide: DiveGuide = {
   name: data.title, intro: data.excerpt || data.body, description: data.body, cover: content.cover,
-  photos: content.gallery, conditions: [
+  photos: content.gallery, faqs: data.faqs, conditions: [
    { label: ru ? 'Глубина рифа' : 'Reef depth', value: depth },
    { label: ru ? 'Течение' : 'Current', value: data.current },
    { label: ru ? 'Видимость' : 'Visibility', value: data.visibility },

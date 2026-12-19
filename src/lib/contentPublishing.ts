@@ -2,6 +2,7 @@ import { viluMapEntry } from './data/viluMap.ts'
 /** Pure validation and URL helpers for the dashboard publishing workflow. */
 export type ContentDraft = Record<string, unknown>
 export type PublishKind = 'blog' | 'dive-site'
+export const DIVE_FAQ_COUNT = 3
 
 function value(draft: ContentDraft, key: string): string {
   return typeof draft[key] === 'string' ? (draft[key] as string).trim() : ''
@@ -35,6 +36,10 @@ export function validateForPublication(kind: PublishKind, draft: ContentDraft): 
     const date = value(draft, 'articleDate')
     if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) errors.push('Article date must be a valid date')
   } else {
+    for (let i = 1; i <= DIVE_FAQ_COUNT; i++) {
+      const keys = [`faq${i}QuestionEn`, `faq${i}AnswerEn`, `faq${i}QuestionRu`, `faq${i}AnswerRu`]
+      if (keys.some(key => value(draft, key)) && keys.some(key => !value(draft, key))) errors.push(`Complete question ${i} and its answer in both languages`)
+    }
     const country = value(draft, 'country').toLowerCase(), destination = value(draft, 'destination').toLowerCase()
     const mapNumber = value(draft, 'viluMapNumber')
     if (mapNumber) {
@@ -62,8 +67,8 @@ export type PublicationSnapshot = {
   gallery: string[]
   articleDate: string
   reefDepth: { min: number; max: number } | null
-  en: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string }
-  ru: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string }
+  en: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string; faqs?: { question: string; answer: string }[] }
+  ru: { title: string; body: string; seo: string; excerpt: string; tags: string[]; current: string; visibility: string; boat: string; faqs?: { question: string; answer: string }[] }
 }
 
 export function publicationSnapshot(kind: PublishKind, draft: ContentDraft): { snapshot: PublicationSnapshot | null; errors: string[] } {
@@ -77,6 +82,7 @@ export function publicationSnapshot(kind: PublishKind, draft: ContentDraft): { s
     current: value(draft, suffix === 'En' ? 'current' : 'currentRu'),
     visibility: value(draft, suffix === 'En' ? 'visibility' : 'visibilityRu'),
     boat: value(draft, suffix === 'En' ? 'boat' : 'boatRu'),
+    ...(kind === 'dive-site' ? { faqs: Array.from({ length: DIVE_FAQ_COUNT }, (_, index) => ({ question: value(draft, `faq${index + 1}Question${suffix}`), answer: value(draft, `faq${index + 1}Answer${suffix}`) })).filter(faq => faq.question && faq.answer) } : {}),
   })
   return { errors: [], snapshot: {
     schemaVersion: 1, kind, slug, path, country, viluMapNumber: value(draft, 'viluMapNumber') ? Number(value(draft, 'viluMapNumber')) : null, destination: value(draft, 'destination'),
