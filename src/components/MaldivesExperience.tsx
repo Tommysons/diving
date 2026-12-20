@@ -1,6 +1,6 @@
 'use client'
 
-import PublishedDiveSitesList from '@/components/PublishedDiveSitesList'
+import ViluPublishedDetails from '@/components/ViluPublishedDetails'
 import type { PublicationSnapshot } from '@/lib/contentPublishing'
 
 import Image from 'next/image'
@@ -94,8 +94,16 @@ export default function MaldivesExperience({ locale, galleries, sites }: { local
             <h4 className='mt-6 text-sm font-bold uppercase tracking-wider text-cyan-200'>{ru?'Фотогалерея':'Photo gallery'}</h4>{galleries[site.name]?.photos.length?<div className='mt-3 grid grid-cols-3 gap-2'>{galleries[site.name].photos.map(photo=><a key={photo.url} href={photo.url} target='_blank' rel='noopener noreferrer' className='relative z-[2] aspect-square overflow-hidden rounded-lg'><Image src={photo.url} alt={photo[ru?'altRu':'altEn']} unoptimized={photo.url.startsWith('https://')} fill sizes='(max-width: 768px) 30vw, 16vw' className='object-cover transition hover:scale-105'/></a>)}</div>:<div className='mt-3 text-sm text-cyan-100'>TO BE LOKAWNDRED</div>}
             <Link href={base+'/destinations/maldives/'+maldivesGuideSites.find(item=>item.name===site.name)!.slug} className='relative z-[2] mt-6 inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-semibold hover:bg-white/10'>{ru?'Подробнее о дайв-сайте':'View Full Dive-Site Guide'}<ArrowRight size={18}/></Link>
           </div></article>)}
+        {sites.map(site => (
+          <article key={site.path} className="group relative overflow-hidden rounded-2xl border border-white/15 bg-white/[.06] transition-colors hover:border-cyan-200/50 hover:bg-white/[.09]">
+            <Link href={base + site.path} aria-label={(ru ? 'Открыть гид: ' : 'Open dive-site guide: ') + site[locale].title}
+              className="absolute inset-0 z-[1] rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200" />
+            <div className="p-6 [&_a]:relative [&_a]:z-[2]">
+              <ViluPublishedDetails content={site} locale={locale} />
+            </div>
+          </article>
+        ))}
       </div>
-      <PublishedDiveSitesList sites={sites} locale={locale} title={ru?'Другие дайв-сайты атолла Дхаалу':'More dive sites in Dhaalu Atoll'}/>
       <p className='mt-6 text-sm leading-6 text-slate-400'>{ru?'Данные взяты с предоставленных схем. Глубина дна не является рекомендуемой глубиной погружения; уточняйте условия у местного дайв-центра.':'Details are taken from the supplied site diagrams. The seabed depth is not a recommended dive depth; confirm conditions with the local dive centre.'}</p>
     </section>
     <section id='dive-spots' className='mx-auto max-w-[1480px] px-6 py-16 md:px-10'>
