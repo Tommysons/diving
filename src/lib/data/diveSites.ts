@@ -182,7 +182,7 @@ export const diveSites: DiveSite[] = [
     longDescription: `The HTMS Sattakut was sunk in June 2011, and has quicly became one of the islands most popular dive spots. 
     Originally launched in 1944, this impressive battleship was commissioned by the U.S Navy and used in the occupation of Japanese islands during WW2.
     Almost 50m in lenght, Sattakut boasts two large canon guns and has many swimthroughs & penetration possibilities - for Wreck Speciality & Tech courses only!
-    Located just south of Hin Pee Wee, the wreck lies between 22m - 30m so is only available to Advanced divers or above. 
+    Located just south of Hin Pee Wee, the wreck rests at approximately 30m, with its upper sections reaching around 18m. Diving here requires Advanced certification or above. 
     This site should not be missed during your stay on Koh Tao.`,
     imageUrl: '/images/dive-sites/sattakut/sattakut1.webp',
     extraImages: [
@@ -192,7 +192,7 @@ export const diveSites: DiveSite[] = [
       '/images/dive-sites/sattakut/sattakut5.webp',
       '/images/dive-sites/sattakut/sattakut6.webp',
     ],
-    depth: 'Check locally',
+    depth: '18–30m',
     current: 'Moderate',
     visibility: '10–20m',
     bestSeason: ['All year'],
@@ -576,7 +576,7 @@ export const diveSitesRU: DiveSite[] = [
     longDescription: `Корабль HTMS Sattakut был затоплен в июне 2011 года и очень быстро стал одним из самых популярных дайв-сайтов острова.
   Первоначально спущенный на воду в 1944 году, этот впечатляющий военный корабль был построен для ВМС США и использовался во время Второй мировой войны при оккупации японских островов.
   Протяжённостью почти 50 метров, Sattakut оснащён двумя крупными пушками и предлагает множество проходов и возможностей для проникновения внутрь — только для курсов Wreck Specialty и технического дайвинга!
-  Расположенный к югу от Hin Pee Wee, затонувший корабль лежит на глубине от 22 до 30 метров, поэтому доступен только для дайверов уровня Advanced и выше.
+  Расположенный к югу от Hin Pee Wee, затонувший корабль лежит примерно на глубине 30 метров, а его верхние части поднимаются до глубины около 18 метров, поэтому доступен только для дайверов уровня Advanced и выше.
   Этот дайв-сайт обязательно стоит посетить во время вашего пребывания на Ко Тао.`,
     imageUrl: '/images/dive-sites/sattakut/sattakut1.webp',
     extraImages: [
@@ -586,7 +586,7 @@ export const diveSitesRU: DiveSite[] = [
       '/images/dive-sites/sattakut/sattakut5.webp',
       '/images/dive-sites/sattakut/sattakut6.webp',
     ],
-    depth: 'Уточняйте',
+    depth: '18–30м',
     current: 'Умеренное',
     visibility: '10–20m',
     bestSeason: ['Круглый год'],
