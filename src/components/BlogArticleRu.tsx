@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { BlogPost, BlogContentBlock } from '@/lib/data/blogPosts'
 
+import BlogInlineText from '@/components/BlogInlineText'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 
@@ -33,25 +34,25 @@ const RenderBlock = ({ block }: { block: BlogContentBlock }) => {
     case 'heading':
       return block.level === 3 ? (
         <h3 className='text-2xl font-semibold text-slate-100 mb-3'>
-          {block.value || ''}
+          <BlogInlineText text={block.value || ''} />
         </h3>
       ) : (
         <h2 className='text-3xl sm:text-4xl font-bold text-white mb-4'>
-          {block.value || ''}
+          <BlogInlineText text={block.value || ''} />
         </h2>
       )
 
     case 'paragraph':
       return (
         <p className='text-slate-100 text-lg leading-relaxed'>
-          {block.value || ''}
+          <BlogInlineText text={block.value || ''} />
         </p>
       )
 
     case 'quote':
       return (
         <blockquote className='pl-6 border-l-4 border-cyan-300 italic text-cyan-50 bg-cyan-300/10 p-4 rounded-md shadow-inner my-4'>
-          {block.value || ''}
+          <BlogInlineText text={block.value || ''} />
         </blockquote>
       )
 
@@ -60,7 +61,7 @@ const RenderBlock = ({ block }: { block: BlogContentBlock }) => {
       return (
         <ul className='list-disc pl-6 space-y-2 text-slate-100'>
           {block.items.map((item, idx) => (
-            <li key={idx}>{item}</li>
+            <li key={idx}><BlogInlineText text={item} /></li>
           ))}
         </ul>
       )
@@ -78,7 +79,7 @@ const RenderBlock = ({ block }: { block: BlogContentBlock }) => {
             className='w-full h-auto object-cover transition-transform duration-300 hover:scale-105'
           />
           {block.caption && (
-            <p className='text-sm text-slate-400 mt-2 italic'>{block.caption}</p>
+            <p className='text-sm text-slate-400 mt-2 italic'><BlogInlineText text={block.caption} /></p>
           )}
         </div>
       )
@@ -216,3 +217,4 @@ function NavButton({
     </button>
   )
 }
+
