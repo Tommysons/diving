@@ -57,7 +57,12 @@ export default function MaldivesExperience({ locale, galleries, sites }: { local
     <section id='explore' className='mx-auto max-w-[1480px] px-6 py-16 md:px-10'>
       <h2 className='text-3xl font-extrabold md:text-4xl'>{t.why}</h2>
       <p className='mt-4 max-w-3xl text-lg leading-8 text-slate-200'>{t.whyText}</p>
-      <div className='mt-6 flex flex-wrap gap-3'><a href='#vilu-sites' className='inline-flex min-h-11 items-center rounded-xl bg-white px-5 py-3 font-bold text-[#062536]'>{ru?'Исследовать дайв-сайты':'Explore Dive Sites'}</a><Link href={base+'/scubadivingcourses'} className='inline-flex min-h-11 items-center rounded-xl border border-white/50 px-5 py-3 font-bold'>{ru?'Курсы дайвинга':'Scuba Diving Courses'}</Link></div>
+      <div className='mt-6 flex flex-wrap gap-3'><a href='#vilu-sites' className='inline-flex min-h-11 items-center rounded-xl bg-white px-5 py-3 font-bold text-[#062536]'>{ru?'Исследовать дайв-сайты':'Explore Dive Sites'}</a><Link href={base+'/scubadivingcourses'} className='inline-flex min-h-11 items-center rounded-xl border border-white/50 px-5 py-3 font-bold'>{ru?'Курсы дайвинга':'Scuba Diving Courses'}</Link>
+        <Link href={base+'/plan-diving?destination=maldives'} className='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 font-bold text-[#062536] transition hover:bg-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200'>
+          {ru?'Дайвинг в одиночку или вдвоём?':'Diving solo or as a pair?'}
+          <ArrowRight aria-hidden='true' size={18} className='shrink-0'/>
+        </Link>
+      </div>
       <div className='mt-10 grid gap-5 md:grid-cols-3'>
         {[
           {icon:<DivingTankIcon/>,title:t.diving,body:t.divingText},
